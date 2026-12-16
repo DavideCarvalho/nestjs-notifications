@@ -3,8 +3,8 @@ import type {
   NewStoredNotification,
   NotificationOwnerRef,
   NotificationStore,
-  PaginateForNotifiableOptions,
   PaginatedStoredNotifications,
+  PaginateForNotifiableOptions,
   StoredNotification,
   UpsertStoredNotification,
 } from '@dudousxd/nestjs-notifications-database';
@@ -20,9 +20,9 @@ import {
   writeSchemaFingerprint,
 } from './schema-fingerprint';
 import {
-  MIKRO_ORM_NOTIFICATIONS_OPTIONS,
   assertSchemaSupported,
   createSchemaIfMissing,
+  MIKRO_ORM_NOTIFICATIONS_OPTIONS,
 } from './schema-name';
 
 /** The table(s) this store owns — used to scope the schema fingerprint to our own metadata. */

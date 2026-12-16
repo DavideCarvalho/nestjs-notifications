@@ -2,8 +2,8 @@ import type { MessageEvent } from '@nestjs/common';
 import { firstValueFrom, take } from 'rxjs';
 import { describe, expect, it } from 'vitest';
 import { SSE_READ_EVENT, SseReadSyncPublisher } from './read-sync.publisher';
-import { sseKey } from './sse-key';
 import { SseHub } from './sse.hub';
+import { sseKey } from './sse-key';
 
 describe('SseReadSyncPublisher', () => {
   it('publishes a read event under the notifiable stream key (other devices receive it)', async () => {

@@ -1,6 +1,6 @@
 export {
-  NotificationsWatcher,
   NOTIFICATION_ENTRY_TYPE,
-  type NotificationsWatcherOptions,
   type NotificationEntryContent,
+  NotificationsWatcher,
+  type NotificationsWatcherOptions,
 } from './notifications.watcher';

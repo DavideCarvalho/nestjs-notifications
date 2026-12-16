@@ -1,8 +1,8 @@
 import type { Notifiable, Notification } from '@dudousxd/nestjs-notifications-core';
 import { describe, expect, it, vi } from 'vitest';
-import { PushMessage } from './push-message';
-import { PushChannel } from './push.channel';
 import type { PushNotification } from './push.channel';
+import { PushChannel } from './push.channel';
+import { PushMessage } from './push-message';
 import type { PushTransport } from './transport';
 
 class TestUser implements Notifiable {

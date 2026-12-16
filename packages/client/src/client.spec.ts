@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { NotificationsApiError, createNotificationsClient } from './client';
+import { createNotificationsClient, NotificationsApiError } from './client';
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(status === 204 ? null : JSON.stringify(body), {

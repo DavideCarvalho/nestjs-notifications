@@ -19,6 +19,8 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
+    // PGlite (WASM Postgres) cold-start can exceed 5s when the full suite runs in parallel.
+    testTimeout: 30_000,
     setupFiles: ['./vitest.setup.ts'],
     include: ['packages/*/src/**/*.{test,spec}.ts', 'examples/*/src/**/*.{test,spec}.ts'],
     // `*.db.spec.ts` are the testcontainers Postgres/MySQL matrix — slow and Docker-gated. They run

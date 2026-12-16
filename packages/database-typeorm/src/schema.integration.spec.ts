@@ -11,7 +11,7 @@ describe('TypeOrmNotificationStore.ensureSchema (integration, sqlite)', () => {
   beforeAll(async () => {
     // synchronize: false — the table does NOT exist until ensureSchema() creates it.
     dataSource = new DataSource({
-      type: 'sqlite',
+      type: 'better-sqlite3',
       database: ':memory:',
       entities: [NotificationEntity],
       synchronize: false,

@@ -7,7 +7,7 @@ import type {
   PendingDigestStore,
 } from '@dudousxd/nestjs-notifications-preferences';
 import { Inject, Injectable, Optional } from '@nestjs/common';
-import { type SQL, and, asc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, or, type SQL, sql } from 'drizzle-orm';
 import {
   type NotificationTables,
   notificationTables,
@@ -15,8 +15,8 @@ import {
   runSchemaDdl,
 } from './schema';
 import {
-  DRIZZLE_NOTIFICATIONS_DB,
   DRIZZLE_NOTIFICATION_TABLES,
+  DRIZZLE_NOTIFICATIONS_DB,
   type DrizzlePgDatabase,
 } from './tokens';
 

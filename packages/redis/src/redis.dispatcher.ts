@@ -1,5 +1,5 @@
-import { NotificationSerializer } from '@dudousxd/nestjs-notifications-core';
 import type { DispatchDriver, NotificationJob } from '@dudousxd/nestjs-notifications-core';
+import { NotificationSerializer } from '@dudousxd/nestjs-notifications-core';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Redis } from 'ioredis';
 import { DEFAULT_KEY, DEFAULT_SCHEDULED_KEY, type RedisDispatcherOptions } from './options';
@@ -22,8 +22,7 @@ export class RedisNotificationDispatcher implements DispatchDriver {
     @Inject(REDIS_CLIENT)
     private readonly client: Redis,
     private readonly serializer: NotificationSerializer,
-    @Inject(REDIS_DISPATCHER_OPTIONS)
-    private readonly options: RedisDispatcherOptions,
+    @Inject(REDIS_DISPATCHER_OPTIONS) readonly options: RedisDispatcherOptions,
   ) {
     this.key = options.key ?? DEFAULT_KEY;
     this.scheduledKey = options.scheduledKey ?? DEFAULT_SCHEDULED_KEY;

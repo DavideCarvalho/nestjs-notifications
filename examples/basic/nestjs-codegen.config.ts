@@ -1,4 +1,4 @@
-import { type ValidationAdapter, defineConfig } from '@dudousxd/nestjs-codegen';
+import { defineConfig, type ValidationAdapter } from '@dudousxd/nestjs-codegen';
 
 /**
  * `forms` are disabled, so this adapter is never invoked — it only satisfies the required

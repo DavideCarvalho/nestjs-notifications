@@ -34,7 +34,39 @@ minimumReleaseAgeExclude:
   # First-party NestJS packages Aviary integrates (pinned narrowly; published days before this pin).
   - '@nestjs/mail@0.0.2'
   - '@nestjs/i18n@0.0.3'
+  - '@nestjs/common@12.7.1'
+  - '@nestjs/core@12.7.1'
+  - '@nestjs/platform-express@12.7.1'
+  - '@nestjs/testing@12.7.1'
+  - '@next/env@16.5.2'
+  - '@next/swc-darwin-arm64@16.5.2'
+  - '@next/swc-darwin-x64@16.5.2'
+  - '@next/swc-linux-arm64-gnu@16.5.2'
+  - '@next/swc-linux-arm64-musl@16.5.2'
+  - '@next/swc-linux-x64-gnu@16.5.2'
+  - '@next/swc-linux-x64-musl@16.5.2'
+  - '@next/swc-win32-arm64-msvc@16.5.2'
+  - '@next/swc-win32-x64-msvc@16.5.2'
+  - '@turbo/darwin-64@2.11.16'
+  - '@turbo/darwin-arm64@2.11.16'
+  - '@turbo/linux-64@2.11.16'
+  - '@turbo/linux-arm64@2.11.16'
+  - '@turbo/windows-64@2.11.16'
+  - '@turbo/windows-arm64@2.11.16'
+  - 'fumadocs-core@17.0.1'
+  - 'fumadocs-mdx@16.1.4'
+  - 'fumadocs-ui@17.0.1'
+  - 'lucide-react@1.93.0'
+  - 'next@16.5.2'
+  - 'turbo@2.11.16'
 overrides:
   # Test-only (sqlite drivers for typeorm/drizzle/mikro-orm and telescope). 11.x and 13.0.x ship no
   # Node 26 prebuild and fail to compile against its V8; 12.11.1 has prebuilds for Node 24 and 26.
-  better-sqlite3: 12.11.1
+  better-sqlite3: 13.2.0
+  # One NestJS runtime copy per package: mismatched 12.7.0/12.7.1 peer snapshots split DI tokens.
+  '@nestjs/common': 12.7.1
+  '@nestjs/core': 12.7.1
+  '@nestjs/platform-express': 12.7.1
+  '@nestjs/testing': 12.7.1
+patchedDependencies:
+  tsup@9.0.0: patches/tsup@9.0.0.patch

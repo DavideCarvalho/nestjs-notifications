@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { notificationName } from './base-channel';
-import { Notification } from './interfaces';
 import type { Notification as NotificationInterface } from './interfaces';
+import { Notification } from './interfaces';
 
 describe('notificationName', () => {
   it('falls back to the class name when neither the decorator nor notificationType() are present', () => {

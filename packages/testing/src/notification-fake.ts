@@ -1,9 +1,3 @@
-import {
-  AnonymousNotifiable,
-  type NotificationService,
-  PendingNotification,
-  resolveChannels,
-} from '@dudousxd/nestjs-notifications-core';
 import type {
   Notifiable,
   Notification,
@@ -11,6 +5,12 @@ import type {
   ScopedNotifier,
   SendResult,
   SendScope,
+} from '@dudousxd/nestjs-notifications-core';
+import {
+  AnonymousNotifiable,
+  type NotificationService,
+  PendingNotification,
+  resolveChannels,
 } from '@dudousxd/nestjs-notifications-core';
 import { Injectable } from '@nestjs/common';
 

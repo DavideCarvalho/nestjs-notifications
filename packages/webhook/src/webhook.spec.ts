@@ -13,13 +13,12 @@ import {
   InMemoryWebhookTransport,
   WebhookDestinationBlockedError,
   WebhookEndpoints,
+  WebhooksModule,
   WebhookTransport,
   WebhookVerifier,
-  WebhooksModule,
 } from '@nestjs/webhooks';
 import { describe, expect, it } from 'vitest';
 import { sha256Signature } from './signing';
-import { WebhookEvent, WebhookMessage } from './webhook-message';
 import {
   WEBHOOK_DISPATCH_CONSUMER,
   Webhook,
@@ -28,6 +27,7 @@ import {
   webhookId,
 } from './webhook.channel';
 import { WebhookChannelModule } from './webhook.module';
+import { WebhookEvent, WebhookMessage } from './webhook-message';
 
 const URL = 'https://example.com/hooks/notifications';
 const secret = `whsec_${randomBytes(32).toString('base64')}`;

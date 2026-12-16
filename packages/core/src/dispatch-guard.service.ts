@@ -1,13 +1,13 @@
-import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import {
   type IdempotencyStore,
   InMemoryIdempotencyStore,
   InMemoryThrottleStore,
-  type ThrottleOverflow,
-  type ThrottleStore,
   idempotencyStoreKey,
   readIdempotency,
   readThrottle,
+  type ThrottleOverflow,
+  type ThrottleStore,
   throttleStoreKey,
 } from './dispatch-guards';
 import type { Notifiable, Notification } from './interfaces';
@@ -35,7 +35,6 @@ export type GuardDecision =
  */
 @Injectable()
 export class DispatchGuards {
-  private readonly logger = new Logger('Notifications');
   private readonly idempotency: IdempotencyStore;
   private readonly throttle: ThrottleStore;
   private readonly defaultTtlMs: number;

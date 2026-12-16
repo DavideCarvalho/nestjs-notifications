@@ -30,12 +30,6 @@ export interface ApnsOptions {
   topic?: string;
 }
 
-/**
- * The target an APNs notification is delivered to: either the device token string
- * directly, or an object carrying the token and an optional per-message topic.
- */
-type ApnsTarget = string | { deviceToken: string; topic?: string };
-
 /** The shape of `apn.Notification` fields we set, narrowed for type-safety. */
 interface ApnsNotification {
   alert?: { title?: string | undefined; body?: string | undefined };

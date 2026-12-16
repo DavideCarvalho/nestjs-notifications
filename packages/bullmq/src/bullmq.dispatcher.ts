@@ -1,5 +1,5 @@
-import { NotificationSerializer } from '@dudousxd/nestjs-notifications-core';
 import type { DispatchDriver, NotificationJob } from '@dudousxd/nestjs-notifications-core';
+import { NotificationSerializer } from '@dudousxd/nestjs-notifications-core';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import type { JobsOptions, Queue } from 'bullmq';

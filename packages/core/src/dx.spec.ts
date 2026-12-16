@@ -1,8 +1,8 @@
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { Test } from '@nestjs/testing';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { ChannelRegistry } from './channel-registry';
-import { NotifiableId, RouteFor, createChannel, getHandler } from './decorators';
+import { createChannel, getHandler, NotifiableId, RouteFor } from './decorators';
 import {
   type ChannelDriver,
   Notifiable,

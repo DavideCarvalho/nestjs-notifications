@@ -1,6 +1,6 @@
 import { NOTIFICATION_STORE } from '@dudousxd/nestjs-notifications-database';
 import { type DynamicModule, Module } from '@nestjs/common';
-import { TypeOrmModule, getRepositoryToken } from '@nestjs/typeorm';
+import { getRepositoryToken, TypeOrmModule } from '@nestjs/typeorm';
 import type { Repository } from 'typeorm';
 import { type NotificationEntity, notificationEntity } from './notification.entity';
 import { TypeOrmNotificationStore } from './typeorm-notification.store';

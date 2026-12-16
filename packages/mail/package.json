@@ -29,14 +29,14 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "peerDependencies": {
-    "@dudousxd/nestjs-notifications-core": ">=0.1.0 <1.0.0",
+    "@dudousxd/nestjs-notifications-core": ">=0.1.0 <2.0.0",
     "@nestjs/common": "^11.0.0 || ^12.0.0",
+    "@nestjs/mail": ">=0.0.2 <2.0.0",
     "@react-email/render": ">=1",
     "marked": ">=12",
     "mjml": ">=4",
     "react": ">=18",
-    "react-dom": ">=18",
-    "@nestjs/mail": ">=0.0.2 <0.1.0"
+    "react-dom": ">=18"
   },
   "peerDependenciesMeta": {
     "marked": {
@@ -56,22 +56,22 @@
     }
   },
   "devDependencies": {
-    "@dudousxd/nestjs-notifications-core": "workspace:^",
-    "@nestjs/common": "12.3.2",
-    "@react-email/render": "1.4.0",
-    "@types/react": "18.3.31",
-    "marked": "12.0.2",
-    "mjml": "4.18.0",
-    "react": "18.3.1",
-    "react-dom": "18.3.1",
-    "@types/react-dom": "18.3.7",
+    "@dudousxd/nestjs-notifications-core": "^0.14.0",
+    "@nestjs/common": "^12.7.0",
+    "@nestjs/core": "12.7.1",
+    "@nestjs/event-emitter": "12.0.3",
+    "@nestjs/mail": "^1.0.0",
+    "@nestjs/testing": "12.7.1",
+    "@react-email/render": "^2.3.2",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "marked": "^18.4.2",
+    "mjml": "^5.4.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "reflect-metadata": "0.2.2",
-    "typescript": "5.9.3",
-    "@nestjs/mail": "0.0.2",
-    "@nestjs/core": "12.3.2",
-    "@nestjs/testing": "12.3.2",
-    "@nestjs/event-emitter": "12.0.1",
-    "rxjs": "7.8.2"
+    "rxjs": "7.8.2",
+    "typescript": "7.0.2"
   },
   "module": "./dist/index.js",
   "exports": {

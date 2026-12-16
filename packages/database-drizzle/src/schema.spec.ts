@@ -5,11 +5,11 @@ import { describe, expect, it } from 'vitest';
 import { DrizzleNotificationStore } from './drizzle-notification.store';
 import { DrizzlePendingDigestStore } from './drizzle-pending-digest.store';
 import {
-  DEFAULT_TABLE_NAMES,
   createNotificationTables,
-  notificationTables,
+  DEFAULT_TABLE_NAMES,
   notificationsManagedTables,
   notificationsSchemaDdl,
+  notificationTables,
   pendingDigestSchemaDdl,
 } from './schema';
 import type { DrizzlePgDatabase } from './tokens';

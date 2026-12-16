@@ -1,4 +1,4 @@
-import { type KeyObject, X509Certificate, verify } from 'node:crypto';
+import { type KeyObject, verify, X509Certificate } from 'node:crypto';
 
 /**
  * Amazon SNS HTTP(S) message verification, following AWS's documented algorithm:
@@ -20,9 +20,7 @@ import { type KeyObject, X509Certificate, verify } from 'node:crypto';
 
 /** Message types SNS posts to an HTTP(S) subscriber. */
 export type SnsMessageType =
-  | 'Notification'
-  | 'SubscriptionConfirmation'
-  | 'UnsubscribeConfirmation';
+  'Notification' | 'SubscriptionConfirmation' | 'UnsubscribeConfirmation';
 
 /** The JSON envelope SNS posts to an HTTP(S) endpoint. */
 export interface SnsMessage {

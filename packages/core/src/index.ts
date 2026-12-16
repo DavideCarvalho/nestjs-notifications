@@ -1,65 +1,65 @@
-export * from './interfaces';
+export { BaseChannel, notificationName } from './base-channel';
+export { isHttpsUrl, type PostJsonOptions, postJson, resolveWebhookUrl } from './channel-http';
+export { ChannelRegistry } from './channel-registry';
+export { ChannelRunner } from './channel-runner';
 export {
-  type ContextAccessor,
-  type ContextStore,
-  type ContextTenantLevel,
   type CapturedTenant,
   type CapturedTenantLevel,
+  type ContextAccessor,
+  type ContextStore,
   type ContextTenantFilter,
+  type ContextTenantLevel,
   type ContextTenantRef,
-  type UserRef,
   captureContext,
+  type UserRef,
 } from './context-accessor';
 export * from './decorators';
-export { BaseChannel, notificationName } from './base-channel';
-export { isHttpsUrl, postJson, resolveWebhookUrl, type PostJsonOptions } from './channel-http';
-export * from './options';
-export * from './tokens';
-export * from './events';
+export { type ChannelModuleConfig, defineChannelModule } from './define-channel-module';
+export { DispatchGuards, type GuardDecision } from './dispatch-guard.service';
+export {
+  type DispatchGuardOptions,
+  type IdempotencyAware,
+  type IdempotencyStore,
+  InMemoryIdempotencyStore,
+  InMemoryThrottleStore,
+  idempotencyStoreKey,
+  type ThrottleAware,
+  type ThrottleConfig,
+  type ThrottleOverflow,
+  type ThrottleStore,
+  throttleStoreKey,
+} from './dispatch-guards';
 export * from './errors';
-export { NotificationsModule } from './notifications.module';
-export { defineChannelModule, type ChannelModuleConfig } from './define-channel-module';
+export * from './events';
+export {
+  type DeliveryConfirmation,
+  deliveredFromResult,
+  type FallbackAware,
+  type FallbackChainResult,
+  type FallbackPolicy,
+  readFallback,
+  runFallbackChain,
+} from './fallback-chain';
+export * from './interfaces';
+export {
+  baseLocale,
+  keyTranslator,
+  type LocaleResolver,
+  type Localization,
+  makeLocalization,
+  PropertyLocaleResolver,
+  type TranslateParams,
+  type Translator,
+} from './localization';
+export { LocalizationService } from './localization.service';
 export {
   NotificationService,
   type ScopedNotifier,
   type SendScope,
 } from './notification.service';
-export { ChannelRegistry } from './channel-registry';
-export { ChannelRunner } from './channel-runner';
-export {
-  type IdempotencyStore,
-  type ThrottleStore,
-  type IdempotencyAware,
-  type ThrottleAware,
-  type ThrottleConfig,
-  type ThrottleOverflow,
-  type DispatchGuardOptions,
-  InMemoryIdempotencyStore,
-  InMemoryThrottleStore,
-  idempotencyStoreKey,
-  throttleStoreKey,
-} from './dispatch-guards';
-export { DispatchGuards, type GuardDecision } from './dispatch-guard.service';
-export {
-  type LocaleResolver,
-  type Translator,
-  type TranslateParams,
-  type Localization,
-  PropertyLocaleResolver,
-  keyTranslator,
-  makeLocalization,
-  baseLocale,
-} from './localization';
-export { LocalizationService } from './localization.service';
-export {
-  type FallbackAware,
-  type FallbackPolicy,
-  type FallbackChainResult,
-  type DeliveryConfirmation,
-  runFallbackChain,
-  readFallback,
-  deliveredFromResult,
-} from './fallback-chain';
+export { NotificationsModule } from './notifications.module';
+export * from './options';
+export { AnonymousNotifiable, PendingNotification } from './pending-notification';
 export { NotificationSerializer } from './serializer';
 export { SyncDispatcher } from './sync.dispatcher';
-export { PendingNotification, AnonymousNotifiable } from './pending-notification';
+export * from './tokens';

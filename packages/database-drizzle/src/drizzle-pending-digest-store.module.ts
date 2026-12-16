@@ -1,12 +1,12 @@
 import { type DynamicModule, Module } from '@nestjs/common';
 import { DrizzlePendingDigestStore } from './drizzle-pending-digest.store';
 import {
+  asyncProviders,
   type DrizzleStoreModuleAsyncOptions,
   type DrizzleStoreModuleOptions,
-  asyncProviders,
   staticProviders,
 } from './module-options';
-import { DRIZZLE_NOTIFICATIONS_DB, DRIZZLE_NOTIFICATION_TABLES } from './tokens';
+import { DRIZZLE_NOTIFICATION_TABLES, DRIZZLE_NOTIFICATIONS_DB } from './tokens';
 
 // Re-exported so a module that imports this one (e.g. `DatabaseChannelModule.forRoot({ store:
 // DrizzleNotificationStore, imports: [...] })`) can construct the store too.

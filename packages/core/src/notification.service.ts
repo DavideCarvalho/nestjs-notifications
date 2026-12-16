@@ -7,8 +7,8 @@ import { resolveChannels, resolveTenants } from './decorators';
 import { DispatchGuards } from './dispatch-guard.service';
 import {
   type DeliveryConfirmation,
-  type FallbackPolicy,
   deliveredFromResult,
+  type FallbackPolicy,
   readFallback,
   runFallbackChain,
 } from './fallback-chain';

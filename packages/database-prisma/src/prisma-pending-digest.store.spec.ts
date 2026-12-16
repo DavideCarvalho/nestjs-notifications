@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { PrismaPendingDigestClientLike } from './prisma-pending-digest-client';
 import { PrismaPendingDigestStore } from './prisma-pending-digest.store';
+import type { PrismaPendingDigestClientLike } from './prisma-pending-digest-client';
 
 /**
  * In-memory fake of the structural Prisma digest client. `pendingDigest.create` appends rows;

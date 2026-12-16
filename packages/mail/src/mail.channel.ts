@@ -1,10 +1,10 @@
 import {
   BaseChannel,
   type ChannelContext,
+  createChannel,
   type DeliveryContext,
   type Notifiable,
   type Notification,
-  createChannel,
   notificationName,
   routeFor,
 } from '@dudousxd/nestjs-notifications-core';
@@ -12,10 +12,10 @@ import { Inject, Injectable, type Type } from '@nestjs/common';
 import {
   type MailAddressInput,
   type MailAttachmentInput,
-  type MailRetryOptions,
-  type MailSendResult,
   type Mailable,
   Mailer,
+  type MailRetryOptions,
+  type MailSendResult,
 } from '@nestjs/mail';
 import { type AttachmentDownloadOptions, downloadAttachment } from './attachment-download';
 import { type MailAttachment, MailMessage } from './mail-message';

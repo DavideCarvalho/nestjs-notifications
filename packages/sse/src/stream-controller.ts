@@ -1,8 +1,8 @@
 import { Controller, type MessageEvent, Req, Sse, type Type } from '@nestjs/common';
-import { type Observable, from, interval, map, merge, switchMap } from 'rxjs';
+import { from, interval, map, merge, type Observable, switchMap } from 'rxjs';
 import { finishController, rejectRemovedGuards } from './controller-decorators';
-import { sseKey } from './sse-key';
 import { SseHub } from './sse.hub';
+import { sseKey } from './sse-key';
 
 /** Options for {@link createNotificationsStreamController}. */
 export interface NotificationsStreamControllerOptions {

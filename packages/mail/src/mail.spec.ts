@@ -11,22 +11,22 @@ import {
 } from '@dudousxd/nestjs-notifications-core';
 import { Injectable } from '@nestjs/common';
 import {
+  html,
   InMemoryMailTransport,
+  type Mailable,
   MailEvents,
   MailModule,
   type MailRenderContext,
   MailTransport,
   type MailTransportResult,
-  type Mailable,
   type MailMessage as NestMailMessage,
-  html,
 } from '@nestjs/mail';
 import { Test } from '@nestjs/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MailMessage } from './mail-message';
-import { currentMailScope } from './mail-scope';
 import { Mail } from './mail.channel';
 import { MailChannelModule } from './mail.module';
+import { MailMessage } from './mail-message';
+import { currentMailScope } from './mail-scope';
 import { DefaultMailRenderer, MarkdownMailRenderer } from './renderer';
 import { TenantRoutingMailTransport } from './tenant-routing.transport';
 
@@ -131,7 +131,8 @@ describe('MailChannel over @nestjs/mail', () => {
     expect(mail.locale).toBe('pt-BR');
     // The MailSendResult is the channel response (delivery tracking reads providerMessageId).
     expect(result?.results[0]).toMatchObject({ channel: 'mail', status: 'sent' });
-    expect((result?.results[0]?.response as { messageId: string }).messageId).toBe(mail.messageId);
+    const response = result?.results[0]?.response as { messageId?: string } | undefined;
+    expect(response?.messageId).toBe(mail.messageId);
     await moduleRef.close();
   });
 

@@ -187,7 +187,7 @@ export function runNotificationStoreContract(
       it('getForNotifiable()/getUnread() restrict to the listed types; absent/empty = no filter', async () => {
         const a = await store().save(make('A', 'User', 'ty'));
         await ms();
-        const b = await store().save(make('B', 'User', 'ty'));
+        const _b = await store().save(make('B', 'User', 'ty'));
         await ms();
         await store().save(make('C', 'User', 'ty'));
         await store().markAsRead(a.id);

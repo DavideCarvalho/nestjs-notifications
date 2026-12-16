@@ -1,8 +1,8 @@
 import type { Notifiable, Notification } from '@dudousxd/nestjs-notifications-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TelegramMessage } from './telegram-message';
-import { TelegramChannel } from './telegram.channel';
 import type { TelegramNotification } from './telegram.channel';
+import { TelegramChannel } from './telegram.channel';
+import { TelegramMessage } from './telegram-message';
 
 const TOKEN = '123456:ABC-DEF';
 const CHAT_ID = '987654321';

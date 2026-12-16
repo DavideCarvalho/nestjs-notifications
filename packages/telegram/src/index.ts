@@ -1,9 +1,4 @@
 export {
-  TelegramMessage,
-  type TelegramPayload,
-  type TelegramParseMode,
-} from './telegram-message';
-export {
   Telegram,
   TelegramChannel,
   type TelegramChannelOptions,
@@ -13,4 +8,9 @@ export {
   TelegramChannelModule,
   type TelegramChannelModuleOptions,
 } from './telegram.module';
+export {
+  TelegramMessage,
+  type TelegramParseMode,
+  type TelegramPayload,
+} from './telegram-message';
 export { TELEGRAM_OPTIONS } from './tokens';

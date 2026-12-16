@@ -1,4 +1,3 @@
-export { NotificationsGateway } from './gateway';
 export {
   Broadcast,
   BroadcastChannel,
@@ -9,4 +8,5 @@ export {
   BroadcastChannelModule,
   type BroadcastChannelModuleOptions,
 } from './broadcast.module';
+export { NotificationsGateway } from './gateway';
 export { BROADCAST_OPTIONS } from './tokens';

@@ -4,7 +4,7 @@ import { SqliteDriver } from '@mikro-orm/sqlite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MikroOrmNotificationStore } from './mikro-orm-notification.store';
 import { NotificationEntity } from './notification.entity';
-import { SCHEMA_META_TABLE, computeExpectedFingerprint } from './schema-fingerprint';
+import { computeExpectedFingerprint, SCHEMA_META_TABLE } from './schema-fingerprint';
 
 const OWNED = new Set(['notifications']);
 

@@ -1,12 +1,12 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import type { Notifiable } from './interfaces';
 import {
+  keyTranslator,
   type LocaleResolver,
   type Localization,
+  makeLocalization,
   PropertyLocaleResolver,
   type Translator,
-  keyTranslator,
-  makeLocalization,
 } from './localization';
 import type { NotificationsModuleOptions } from './options';
 import {

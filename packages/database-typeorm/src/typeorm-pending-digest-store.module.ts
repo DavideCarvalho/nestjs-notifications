@@ -1,10 +1,10 @@
 import { type DynamicModule, Module } from '@nestjs/common';
-import { TypeOrmModule, getRepositoryToken } from '@nestjs/typeorm';
+import { getRepositoryToken, TypeOrmModule } from '@nestjs/typeorm';
 import type { Repository } from 'typeorm';
 import {
   type DigestWindowEntity,
-  type PendingDigestEntity,
   digestWindowEntity,
+  type PendingDigestEntity,
   pendingDigestEntity,
 } from './pending-digest.entity';
 import { TypeOrmPendingDigestStore } from './typeorm-pending-digest.store';

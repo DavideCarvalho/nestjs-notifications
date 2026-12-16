@@ -1,7 +1,7 @@
 import type { Notifiable } from '@dudousxd/nestjs-notifications-core';
 import { describe, expect, it, vi } from 'vitest';
-import { BroadcastChannel } from './broadcast.channel';
 import type { BroadcastNotification } from './broadcast.channel';
+import { BroadcastChannel } from './broadcast.channel';
 import type { NotificationsGateway } from './gateway';
 
 class TestUser implements Notifiable {

@@ -2,10 +2,10 @@ import { createHash, randomUUID } from 'node:crypto';
 import {
   BaseChannel,
   type ChannelContext,
+  createChannel,
   type DeliveryContext,
   type Notifiable,
   type Notification,
-  createChannel,
   routeFor,
 } from '@dudousxd/nestjs-notifications-core';
 import { Inject, Injectable, Optional } from '@nestjs/common';
@@ -14,8 +14,8 @@ import {
   type WebhookMessage as DispatchedWebhookMessage,
   HttpWebhookTransport,
   type HttpWebhookTransportOptions,
-  WebhookTransport,
   Webhooks,
+  WebhookTransport,
 } from '@nestjs/webhooks';
 import { sha256Signature, standardWebhookHeaders } from './signing';
 import { WEBHOOK_OPTIONS, WEBHOOK_OPTIONS_RESOLVER, WEBHOOK_TRANSACTION } from './tokens';

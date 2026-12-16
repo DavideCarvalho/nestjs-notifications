@@ -1,5 +1,5 @@
 import type { MessageEvent } from '@nestjs/common';
-import { type Observable, firstValueFrom, take } from 'rxjs';
+import { firstValueFrom, type Observable, take } from 'rxjs';
 import { describe, expect, it } from 'vitest';
 import { SseHub } from './sse.hub';
 import { createNotificationsStreamController } from './stream-controller';

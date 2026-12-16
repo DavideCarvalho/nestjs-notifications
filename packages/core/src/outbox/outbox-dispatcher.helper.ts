@@ -2,8 +2,8 @@ import type { Provider, Type } from '@nestjs/common';
 import type { DispatchDriver } from '../interfaces';
 import { NOTIFICATIONS_OUTBOX_OPTIONS } from './constants';
 import type { OutboxDispatcherOptions } from './options';
-import { OutboxNotificationHandler } from './outbox-notification.handler';
 import { OutboxDispatcher } from './outbox.dispatcher';
+import { OutboxNotificationHandler } from './outbox-notification.handler';
 
 /** Slice of `NotificationsModule.forRoot` options contributed by the outbox dispatcher. */
 export interface OutboxDispatcherConfig {

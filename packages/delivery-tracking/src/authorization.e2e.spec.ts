@@ -5,7 +5,7 @@ import { Test } from '@nestjs/testing';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DeliveryTrackingModule } from './delivery-tracking.module';
 import { createSesNotificationController } from './inbound/ses.controller';
-import { TEST_TOPIC_ARN, createTestSigner, sesNotification } from './inbound/sns-test-fixtures';
+import { createTestSigner, sesNotification, TEST_TOPIC_ARN } from './inbound/sns-test-fixtures';
 import { computeTwilioSignature, createTwilioStatusController } from './inbound/twilio.controller';
 
 /** Denies guests — and a provider callback carries no user. */

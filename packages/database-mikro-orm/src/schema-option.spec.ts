@@ -1,21 +1,21 @@
 import 'reflect-metadata';
 import type { EntityManager } from '@mikro-orm/core';
 import { describe, expect, it } from 'vitest';
-import { MikroOrmNotificationStoreModule } from './mikro-orm-notification-store.module';
 import {
   MikroOrmNotificationStore,
   notificationsManagedTables,
 } from './mikro-orm-notification.store';
+import { MikroOrmNotificationStoreModule } from './mikro-orm-notification-store.module';
 import { MikroOrmPendingDigestStore } from './mikro-orm-pending-digest.store';
 import { NotificationEntity, notificationEntity } from './notification.entity';
 import {
   DigestWindowEntity,
-  PendingDigestEntity,
   digestWindowEntity,
+  PendingDigestEntity,
   pendingDigestEntity,
 } from './pending-digest.entity';
 import { ensureNotificationsTable } from './schema';
-import { MIKRO_ORM_NOTIFICATIONS_OPTIONS, assertSchemaName, schemaOf } from './schema-name';
+import { assertSchemaName, MIKRO_ORM_NOTIFICATIONS_OPTIONS, schemaOf } from './schema-name';
 
 const fakeEm = (platform: string) =>
   ({

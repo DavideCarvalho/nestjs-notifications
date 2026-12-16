@@ -1,9 +1,9 @@
 import { type DynamicModule, Module } from '@nestjs/common';
+import { PrismaPendingDigestStore } from './prisma-pending-digest.store';
 import {
   PRISMA_PENDING_DIGEST_CLIENT,
   type PrismaPendingDigestClientLike,
 } from './prisma-pending-digest-client';
-import { PrismaPendingDigestStore } from './prisma-pending-digest.store';
 
 /**
  * `@dudousxd/nestjs-notifications-preferences`'s PENDING_DIGEST_STORE token, inlined via the

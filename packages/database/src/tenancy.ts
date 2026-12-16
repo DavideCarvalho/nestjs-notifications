@@ -3,10 +3,10 @@
 // database channel works with any context version, or with none at all: a missing or older
 // accessor reads as `{ enabled: false }` and behaviour is unchanged.
 import type { CapturedContext } from '@dudousxd/nestjs-notifications-core';
-import { type Tenancy, type TenancyOption, readTenancy } from './tenancy-reader';
+import { readTenancy, type Tenancy, type TenancyOption } from './tenancy-reader';
 
-export { readTenancy };
 export type { Tenancy, TenancyOption };
+export { readTenancy };
 
 /**
  * How one inbox operation is scoped, resolved once per call:

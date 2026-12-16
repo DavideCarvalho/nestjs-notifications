@@ -6,21 +6,21 @@ import { describe, expect, it, vi } from 'vitest';
 import { DeliveryTrackingService } from '../delivery-tracking.service';
 import { InMemoryDeliveryTrackingStore } from '../in-memory.store';
 import {
-  type SesNotificationControllerOptions,
   createSesNotificationController,
+  type SesNotificationControllerOptions,
 } from './ses.controller';
 import {
-  type SnsMessage,
-  SnsMessageVerifier,
   buildSnsStringToSign,
   isSnsUrl,
+  type SnsMessage,
+  SnsMessageVerifier,
 } from './sns-message-verifier';
 import {
-  TEST_CERT_URL,
-  TEST_TOPIC_ARN,
   createTestSigner,
   sesNotification,
   signSnsMessage,
+  TEST_CERT_URL,
+  TEST_TOPIC_ARN,
 } from './sns-test-fixtures';
 
 const signer = createTestSigner();

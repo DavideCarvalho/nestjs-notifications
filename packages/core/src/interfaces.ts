@@ -133,13 +133,7 @@ export interface Notification {
  *   async dispatcher to deliver after the window — not dropped.
  */
 export type ChannelDeliveryStatus =
-  | 'sent'
-  | 'failed'
-  | 'skipped'
-  | 'queued'
-  | 'suppressed'
-  | 'throttled'
-  | 'deferred';
+  'sent' | 'failed' | 'skipped' | 'queued' | 'suppressed' | 'throttled' | 'deferred';
 
 /**
  * Which channels of one delivery already completed, so a redelivery of the same job skips them.

@@ -4,10 +4,13 @@ import { PushMessage } from './push-message';
 const send = vi.fn();
 const sendEachForMulticast = vi.fn();
 
-vi.mock('firebase-admin', () => ({
-  apps: [{}], // pretend an app is already initialized so the ctor doesn't call initializeApp
+vi.mock('firebase-admin/app', () => ({
+  getApps: () => [{}], // pretend an app is already initialized so the ctor doesn't call initializeApp
   initializeApp: vi.fn(),
-  messaging: () => ({ send, sendEachForMulticast }),
+}));
+
+vi.mock('firebase-admin/messaging', () => ({
+  getMessaging: () => ({ send, sendEachForMulticast }),
 }));
 
 import { FcmTransport } from './fcm.transport';
