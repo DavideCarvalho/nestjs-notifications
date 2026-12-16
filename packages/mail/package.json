@@ -1,6 +1,6 @@
 {
   "name": "@dudousxd/nestjs-notifications-mail",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Mail channel for nestjs-notifications — renders notification email and sends it through @nestjs/mail",
   "license": "MIT",
   "author": "Davide Carvalho",

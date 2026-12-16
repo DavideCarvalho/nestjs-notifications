@@ -1,6 +1,6 @@
 {
   "name": "@dudousxd/nestjs-notifications-database",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Database channel for nestjs-notifications — persist notifications for in-app display",
   "license": "MIT",
   "author": "Davide Carvalho",
