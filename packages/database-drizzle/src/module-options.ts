@@ -5,10 +5,10 @@ import type {
   OptionalFactoryDependency,
   Provider,
 } from '@nestjs/common';
-import { type NotificationTables, createNotificationTables } from './schema';
+import { createNotificationTables, type NotificationTables } from './schema';
 import {
-  DRIZZLE_NOTIFICATIONS_DB,
   DRIZZLE_NOTIFICATION_TABLES,
+  DRIZZLE_NOTIFICATIONS_DB,
   type DrizzlePgDatabase,
 } from './tokens';
 
@@ -82,8 +82,7 @@ export interface DrizzleStoreConnectionAsyncOptions extends AsyncFactoryOptions 
 
 /** Options for the Drizzle store modules' `forRootAsync`. */
 export type DrizzleStoreModuleAsyncOptions =
-  | DrizzleStoreDbAsyncOptions
-  | DrizzleStoreConnectionAsyncOptions;
+  DrizzleStoreDbAsyncOptions | DrizzleStoreConnectionAsyncOptions;
 
 /**
  * `@nestjs/drizzle`'s `getDrizzleToken(name)`, inlined: `@nestjs/drizzle` is an OPTIONAL peer

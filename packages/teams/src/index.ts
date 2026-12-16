@@ -1,4 +1,3 @@
-export { TeamsMessage, type TeamsPayload } from './teams-message';
 export {
   Teams,
   TeamsChannel,
@@ -9,4 +8,5 @@ export {
   TeamsChannelModule,
   type TeamsChannelModuleOptions,
 } from './teams.module';
+export { TeamsMessage, type TeamsPayload } from './teams-message';
 export { TEAMS_OPTIONS } from './tokens';

@@ -6,7 +6,7 @@ import {
   type OnModuleInit,
   Optional,
 } from '@nestjs/common';
-import { type Observable, Subject, finalize } from 'rxjs';
+import { finalize, type Observable, Subject } from 'rxjs';
 import type { SseBackplane, SseBackplaneMessage } from './backplane';
 import { SSE_BACKPLANE } from './tokens';
 

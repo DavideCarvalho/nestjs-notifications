@@ -4,10 +4,10 @@ import {
 } from '@dudousxd/nestjs-notifications-core';
 import { type DynamicModule, Module, type Provider, type Type } from '@nestjs/common';
 import { CategoryRegistry } from './category-registry';
+import type { PendingDigestStore } from './digest.interfaces';
 import { DigestCollector, type DigestOptions } from './digest-collector';
 import { DigestScheduler } from './digest-scheduler';
 import { DigestSinkAdapter } from './digest-sink.adapter';
-import type { PendingDigestStore } from './digest.interfaces';
 import { InMemoryPendingDigestStore } from './in-memory.pending-digest.store';
 import { InMemoryPreferenceCenterStore } from './in-memory.preference-center.store';
 import { InMemoryPreferenceStore } from './in-memory.store';

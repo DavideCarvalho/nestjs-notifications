@@ -3,8 +3,8 @@ import type {
   NewStoredNotification,
   NotificationOwnerRef,
   NotificationStore,
-  PaginateForNotifiableOptions,
   PaginatedStoredNotifications,
+  PaginateForNotifiableOptions,
   StoredNotification,
   UpsertStoredNotification,
 } from '@dudousxd/nestjs-notifications-database';

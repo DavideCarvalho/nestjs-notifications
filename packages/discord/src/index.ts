@@ -1,4 +1,3 @@
-export { DiscordMessage, type DiscordPayload } from './discord-message';
 export {
   Discord,
   DiscordChannel,
@@ -9,4 +8,5 @@ export {
   DiscordChannelModule,
   type DiscordChannelModuleOptions,
 } from './discord.module';
+export { DiscordMessage, type DiscordPayload } from './discord-message';
 export { DISCORD_OPTIONS } from './tokens';

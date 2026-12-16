@@ -1,6 +1,6 @@
-import type { NotificationsClient } from '@dudousxd/nestjs-notifications-client';
 import type {
   NotificationItem,
+  NotificationsClient,
   NotificationsClientOptions,
 } from '@dudousxd/nestjs-notifications-client';
 import {
@@ -350,7 +350,6 @@ function DefaultRow({ item, onClick }: DefaultRowProps) {
         </span>
       </button>
       {progress != null ? (
-        // biome-ignore lint/a11y/useFocusableInteractive: a progressbar is a status indicator, not a focusable control
         <div
           style={styles.progressTrack}
           role="progressbar"

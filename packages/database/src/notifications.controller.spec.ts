@@ -1,8 +1,8 @@
 import { PATH_METADATA } from '@nestjs/common/constants';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetInboxRegistry } from './inbox-registry';
-import type { NotificationsQueryService } from './notifications-query.service';
 import { createNotificationsController } from './notifications.controller';
+import type { NotificationsQueryService } from './notifications-query.service';
 
 /** Instantiate the generated controller against a stubbed query service. */
 function mountController(options?: { path?: string }) {

@@ -1,8 +1,8 @@
 import type { Notifiable, Notification } from '@dudousxd/nestjs-notifications-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SlackMessage } from './slack-message';
-import { SlackChannel } from './slack.channel';
 import type { SlackNotification } from './slack.channel';
+import { SlackChannel } from './slack.channel';
+import { SlackMessage } from './slack-message';
 
 const WEBHOOK = 'https://hooks.slack.com/services/T000/B000/XXX';
 

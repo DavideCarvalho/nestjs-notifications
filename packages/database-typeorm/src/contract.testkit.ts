@@ -30,7 +30,7 @@ function options(
   connection?: DbConnection,
 ): DataSourceOptions {
   if (dialect === 'sqlite') {
-    return { type: 'sqlite', database: ':memory:', entities, synchronize: false };
+    return { type: 'better-sqlite3', database: ':memory:', entities, synchronize: false };
   }
   if (!connection) throw new Error(`${dialect} requires a DbConnection`);
   if (dialect === 'postgres') {

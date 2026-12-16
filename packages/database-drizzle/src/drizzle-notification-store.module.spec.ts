@@ -11,10 +11,10 @@ import { Global, Module } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { drizzle } from 'drizzle-orm/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { DrizzleNotificationStoreModule } from './drizzle-notification-store.module';
 import { DrizzleNotificationStore } from './drizzle-notification.store';
-import { DrizzlePendingDigestStoreModule } from './drizzle-pending-digest-store.module';
+import { DrizzleNotificationStoreModule } from './drizzle-notification-store.module';
 import { DrizzlePendingDigestStore } from './drizzle-pending-digest.store';
+import { DrizzlePendingDigestStoreModule } from './drizzle-pending-digest-store.module';
 import { createNotificationTables } from './schema';
 import { DRIZZLE_NOTIFICATIONS_DB, type DrizzlePgDatabase } from './tokens';
 

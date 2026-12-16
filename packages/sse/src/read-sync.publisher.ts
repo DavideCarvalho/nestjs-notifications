@@ -1,7 +1,7 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
-import { sseKey } from './sse-key';
 import type { SseChannelOptions } from './sse.channel';
 import { SseHub } from './sse.hub';
+import { sseKey } from './sse-key';
 import { SSE_OPTIONS } from './tokens';
 
 /**
@@ -34,7 +34,7 @@ export class SseReadSyncPublisher {
     private readonly hub: SseHub,
     @Optional()
     @Inject(SSE_OPTIONS)
-    private readonly options?: SseChannelOptions,
+    readonly _options?: SseChannelOptions,
   ) {}
 
   publishRead(event: ReadSyncEvent): void {

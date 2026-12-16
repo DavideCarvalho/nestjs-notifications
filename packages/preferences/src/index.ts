@@ -1,25 +1,8 @@
-export type { PreferenceKey, PreferenceScope, PreferenceStore } from './interfaces';
 export {
-  DIGEST_OPTIONS,
-  NOTIFICATION_PREFERENCE_STORE,
-  PENDING_DIGEST_STORE,
-  PREFERENCE_CENTER_CATEGORIES,
-  PREFERENCE_CENTER_STORE,
-} from './tokens';
-export { InMemoryPreferenceStore } from './in-memory.store';
-export {
-  NotificationPreferences,
-  type PreferenceTarget,
-  type ScopedPreferences,
-} from './notification-preferences';
-export { PreferenceGateAdapter } from './preference-gate.adapter';
-export {
-  PreferencesModule,
-  type PreferencesModuleOptions,
-  type PreferenceCenterModuleOptions,
-  type DigestModuleOptions,
-} from './preferences.module';
-
+  CategoryRegistry,
+  DEFAULT_CATEGORY,
+  getCategory,
+} from './category-registry';
 // --- Digests ---
 export type {
   DigestCadence,
@@ -28,21 +11,33 @@ export type {
   PendingDigestGroup,
   PendingDigestStore,
 } from './digest.interfaces';
-export { InMemoryPendingDigestStore } from './in-memory.pending-digest.store';
 export {
   DigestCollector,
-  type DigestOptions,
   type DigestFlushResult,
+  type DigestOptions,
 } from './digest-collector';
-export { DigestScheduler } from './digest-scheduler';
-export { DigestSinkAdapter } from './digest-sink.adapter';
 export {
   DefaultDigestNotification,
   type DigestContext,
   type DigestItem,
   type DigestNotificationFactory,
 } from './digest-notification';
-
+export { DigestScheduler } from './digest-scheduler';
+export { DigestSinkAdapter } from './digest-sink.adapter';
+export { InMemoryPendingDigestStore } from './in-memory.pending-digest.store';
+export { InMemoryPreferenceCenterStore } from './in-memory.preference-center.store';
+export { InMemoryPreferenceStore } from './in-memory.store';
+export type { PreferenceKey, PreferenceScope, PreferenceStore } from './interfaces';
+export {
+  NotificationPreferences,
+  type PreferenceTarget,
+  type ScopedPreferences,
+} from './notification-preferences';
+export {
+  createPreferenceCenterController,
+  type PreferenceCenterControllerOptions,
+} from './preference-center.controller';
+export { PreferenceCenterGate } from './preference-center.gate';
 // --- Preference center ---
 export type {
   CategoryDefinition,
@@ -53,20 +48,23 @@ export type {
   PreferenceMatrix,
   PreferenceResolution,
 } from './preference-center.interfaces';
+export { PreferenceCenterService } from './preference-center.service';
+export { PreferenceGateAdapter } from './preference-gate.adapter';
 export {
-  CategoryRegistry,
-  DEFAULT_CATEGORY,
-  getCategory,
-} from './category-registry';
+  type DigestModuleOptions,
+  type PreferenceCenterModuleOptions,
+  PreferencesModule,
+  type PreferencesModuleOptions,
+} from './preferences.module';
 export {
+  evaluateQuietHours,
   type QuietHours,
   type QuietHoursEvaluation,
-  evaluateQuietHours,
 } from './quiet-hours';
-export { InMemoryPreferenceCenterStore } from './in-memory.preference-center.store';
-export { PreferenceCenterService } from './preference-center.service';
-export { PreferenceCenterGate } from './preference-center.gate';
 export {
-  createPreferenceCenterController,
-  type PreferenceCenterControllerOptions,
-} from './preference-center.controller';
+  DIGEST_OPTIONS,
+  NOTIFICATION_PREFERENCE_STORE,
+  PENDING_DIGEST_STORE,
+  PREFERENCE_CENTER_CATEGORIES,
+  PREFERENCE_CENTER_STORE,
+} from './tokens';

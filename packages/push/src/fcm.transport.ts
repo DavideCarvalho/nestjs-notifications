@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
-import * as admin from 'firebase-admin';
+import { type AppOptions, getApps, initializeApp } from 'firebase-admin/app';
+import { getMessaging, type Message } from 'firebase-admin/messaging';
 import type { PushMessage } from './push-message';
 import { FCM_OPTIONS } from './tokens';
 import type { BatchSendResult, PushTransport } from './transport';
@@ -19,7 +20,7 @@ const FCM_MULTICAST_LIMIT = 500;
  * Forwarded to `admin.initializeApp`. Supply at least `credential` — typically
  * `admin.credential.cert(serviceAccount)` — or the other supported app options.
  */
-export type FcmOptions = admin.AppOptions;
+export type FcmOptions = AppOptions;
 
 /** Stringify a value the way FCM data payloads require (all values must be strings). */
 function toStringRecord(data: Record<string, unknown> | undefined): Record<string, string> {
@@ -43,14 +44,14 @@ export class FcmTransport implements PushTransport {
     @Inject(FCM_OPTIONS)
     private readonly options: FcmOptions,
   ) {
-    if (admin.apps.length === 0) {
-      admin.initializeApp(this.options);
+    if (getApps().length === 0) {
+      initializeApp(this.options);
     }
   }
 
   async send(target: unknown, message: PushMessage): Promise<void> {
     const token = String(target);
-    await admin.messaging().send({ token, ...this.buildPayload(message) });
+    await getMessaging().send({ token, ...this.buildPayload(message) });
   }
 
   /**
@@ -66,7 +67,7 @@ export class FcmTransport implements PushTransport {
 
     for (let i = 0; i < tokens.length; i += FCM_MULTICAST_LIMIT) {
       const chunk = tokens.slice(i, i + FCM_MULTICAST_LIMIT);
-      const response = await admin.messaging().sendEachForMulticast({ tokens: chunk, ...payload });
+      const response = await getMessaging().sendEachForMulticast({ tokens: chunk, ...payload });
       response.responses.forEach((res, j) => {
         const code = res.error?.code;
         if (!res.success && code && FCM_DEAD_TOKEN_CODES.has(code)) {
@@ -79,7 +80,7 @@ export class FcmTransport implements PushTransport {
   }
 
   /** Build the FCM message body shared by single and multicast sends. */
-  private buildPayload(message: PushMessage): Omit<admin.messaging.Message, 'token'> {
+  private buildPayload(message: PushMessage): Omit<Message, 'token'> {
     const { title, body, data, icon, url } = message.toObject();
     return {
       notification: { title, body },
@@ -89,6 +90,6 @@ export class FcmTransport implements PushTransport {
           ? { notification: { icon }, fcmOptions: url ? { link: url } : undefined }
           : undefined,
       android: { notification: { icon } },
-    } as Omit<admin.messaging.Message, 'token'>;
+    } as Omit<Message, 'token'>;
   }
 }

@@ -151,10 +151,13 @@ export class MjmlMailRenderer implements MailRenderer {
     }
     // Imported lazily so apps that don't use MJML needn't install the peer.
     const mod = (await import('mjml')) as unknown as {
-      default?: (mjml: string) => { html: string };
+      default?: (mjml: string) => { html: string } | Promise<{ html: string }>;
     };
-    const mjml2html = mod.default ?? (mod as unknown as (mjml: string) => { html: string });
-    const { html } = mjml2html(markup);
+    const mjml2html =
+      mod.default ??
+      (mod as unknown as (mjml: string) => { html: string } | Promise<{ html: string }>);
+    // MJML 5 returns a promise; awaiting also keeps compatibility with MJML 4's synchronous return.
+    const { html } = await mjml2html(markup);
     // Strip tags for a best-effort plain-text fallback.
     const text = html
       .replace(/<style[\s\S]*?<\/style>/gi, '')

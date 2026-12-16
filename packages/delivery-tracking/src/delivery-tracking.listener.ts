@@ -1,6 +1,5 @@
 import {
   type Notifiable,
-  type Notification,
   NotificationEvents,
   type NotificationFailedEvent,
   type NotificationSentEvent,

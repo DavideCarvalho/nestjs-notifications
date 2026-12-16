@@ -1,10 +1,10 @@
 import {
   BaseChannel,
   type ChannelContext,
+  createChannel,
   type DeliveryContext,
   type Notifiable,
   type Notification,
-  createChannel,
   postJson,
   resolveWebhookUrl,
   routeFor,

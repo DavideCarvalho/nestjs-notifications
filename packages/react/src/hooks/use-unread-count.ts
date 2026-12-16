@@ -1,5 +1,7 @@
-import type { NotificationsClient } from '@dudousxd/nestjs-notifications-client';
-import type { NotificationsClientOptions } from '@dudousxd/nestjs-notifications-client';
+import type {
+  NotificationsClient,
+  NotificationsClientOptions,
+} from '@dudousxd/nestjs-notifications-client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useResolvedContext } from './use-notifications-provider';
 

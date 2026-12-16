@@ -1,8 +1,8 @@
 import type { Notifiable, Notification } from '@dudousxd/nestjs-notifications-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TeamsMessage } from './teams-message';
-import { TeamsChannel } from './teams.channel';
 import type { TeamsNotification } from './teams.channel';
+import { TeamsChannel } from './teams.channel';
+import { TeamsMessage } from './teams-message';
 
 const WEBHOOK = 'https://outlook.office.com/webhook/abc/IncomingWebhook/def';
 

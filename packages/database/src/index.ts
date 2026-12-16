@@ -1,34 +1,34 @@
-export * from './interfaces';
-export { NOTIFICATION_STORE, AUTO_CREATE_SCHEMA, PRUNE_OPTIONS, DATABASE_TENANCY } from './tokens';
-export type { TenancyOption } from './tenancy';
 export { Database, DatabaseChannel } from './database.channel';
-export { InMemoryStore } from './in-memory.store';
 export {
+  type DatabaseChannelFeatureOptions,
   DatabaseChannelModule,
   type DatabaseChannelOptions,
-  type DatabaseChannelFeatureOptions,
   type InboxControllerOptions,
 } from './database.module';
-export { NotificationPruner, type PruneOptions } from './notification-pruner';
-export { SchemaInitializer } from './schema-initializer';
-export {
-  NotificationsQueryService,
-  type NotifiableTarget,
-  type NotificationsFilterOptions,
-  type PaginateOptions,
-  type PaginatedNotifications,
-  type PaginationMeta,
-} from './notifications-query.service';
-export { ListQueryError, type OffsetPage, type OffsetPageMeta } from './list-api';
+export { InMemoryStore } from './in-memory.store';
 export { InboxMountAudit } from './inbox-mount-audit';
+export * from './interfaces';
+export { ListQueryError, type OffsetPage, type OffsetPageMeta } from './list-api';
+export { NotificationPruner, type PruneOptions } from './notification-pruner';
 export {
   createNotificationsController,
+  type NotificationsControllerOptions,
   parseInboxListQuery,
   parseInboxTypeQuery,
-  type NotificationsControllerOptions,
 } from './notifications.controller';
+export {
+  type NotifiableTarget,
+  type NotificationsFilterOptions,
+  NotificationsQueryService,
+  type PaginatedNotifications,
+  type PaginateOptions,
+  type PaginationMeta,
+} from './notifications-query.service';
 export {
   READ_SYNC_PUBLISHER,
   type ReadEvent,
   type ReadSyncPublisher,
 } from './read-sync';
+export { SchemaInitializer } from './schema-initializer';
+export type { TenancyOption } from './tenancy';
+export { AUTO_CREATE_SCHEMA, DATABASE_TENANCY, NOTIFICATION_STORE, PRUNE_OPTIONS } from './tokens';

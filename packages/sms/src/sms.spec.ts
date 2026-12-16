@@ -1,8 +1,8 @@
 import type { Notifiable, Notification } from '@dudousxd/nestjs-notifications-core';
 import { describe, expect, it, vi } from 'vitest';
-import { SmsMessage } from './sms-message';
-import { SmsChannel } from './sms.channel';
 import type { SmsNotification } from './sms.channel';
+import { SmsChannel } from './sms.channel';
+import { SmsMessage } from './sms-message';
 import type { SmsTransport } from './transport';
 
 class TestUser implements Notifiable {

@@ -1,9 +1,9 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import {
   CONTEXT_ACCESSOR,
+  captureContext,
   type Notifiable,
   type NotifiableRef,
-  captureContext,
 } from '@dudousxd/nestjs-notifications-core';
 import {
   ForbiddenException,

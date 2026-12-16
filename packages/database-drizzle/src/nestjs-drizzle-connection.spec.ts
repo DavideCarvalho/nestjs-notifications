@@ -5,12 +5,12 @@ import { DrizzleModule, getDrizzleToken } from '@nestjs/drizzle';
 import { Test } from '@nestjs/testing';
 import { drizzle } from 'drizzle-orm/pglite';
 import { afterAll, describe, expect, it } from 'vitest';
-import { DrizzleNotificationStoreModule } from './drizzle-notification-store.module';
 import { DrizzleNotificationStore } from './drizzle-notification.store';
+import { DrizzleNotificationStoreModule } from './drizzle-notification-store.module';
 import { DrizzlePendingDigestStoreModule } from './drizzle-pending-digest-store.module';
 import { drizzleConnectionToken } from './module-options';
 import { createNotificationTables } from './schema';
-import { DRIZZLE_NOTIFICATIONS_DB, DRIZZLE_NOTIFICATION_TABLES } from './tokens';
+import { DRIZZLE_NOTIFICATION_TABLES, DRIZZLE_NOTIFICATIONS_DB } from './tokens';
 
 describe('@nestjs/drizzle connections', () => {
   const client = new PGlite();

@@ -4,14 +4,14 @@ import { describe, expect, it } from 'vitest';
 import { NotificationEntity, notificationEntity } from './notification.entity';
 import {
   DigestWindowEntity,
-  PendingDigestEntity,
   digestWindowEntity,
+  PendingDigestEntity,
   pendingDigestEntity,
 } from './pending-digest.entity';
 import { ensureNotificationsTable, notificationsManagedTables } from './schema';
 import { assertSchemaName, schemaOf } from './schema-name';
-import { TypeOrmNotificationStoreModule } from './typeorm-notification-store.module';
 import { TypeOrmNotificationStore } from './typeorm-notification.store';
+import { TypeOrmNotificationStoreModule } from './typeorm-notification-store.module';
 import { TypeOrmPendingDigestStore } from './typeorm-pending-digest.store';
 
 const fakeRepo = (target: unknown, type = 'postgres') =>
@@ -44,9 +44,9 @@ describe('schema option (TypeORM)', () => {
       /has no schemas/,
     );
     expect(
-      () => new TypeOrmNotificationStore(fakeRepo(NotificationEntity, 'sqlite')),
+      () => new TypeOrmNotificationStore(fakeRepo(NotificationEntity, 'better-sqlite3')),
     ).not.toThrow();
-    const ds = { options: { type: 'sqlite' } } as unknown as DataSource;
+    const ds = { options: { type: 'better-sqlite3' } } as unknown as DataSource;
     await expect(ensureNotificationsTable(ds, { schema: 'notif_lib' })).rejects.toThrow(
       /has no schemas/,
     );

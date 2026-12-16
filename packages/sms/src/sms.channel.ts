@@ -1,10 +1,10 @@
 import {
   BaseChannel,
   type ChannelContext,
+  createChannel,
   type DeliveryContext,
   type Notifiable,
   type Notification,
-  createChannel,
   routeFor,
 } from '@dudousxd/nestjs-notifications-core';
 import { Inject, Injectable, Optional } from '@nestjs/common';

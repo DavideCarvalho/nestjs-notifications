@@ -6,18 +6,18 @@ import {
   type ScopedNotifier,
 } from '@dudousxd/nestjs-notifications-core';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
-import {
-  DefaultDigestNotification,
-  type DigestContext,
-  type DigestItem,
-  type DigestNotificationFactory,
-} from './digest-notification';
 import type {
   DigestCadence,
   PendingDigestEntry,
   PendingDigestGroup,
   PendingDigestStore,
 } from './digest.interfaces';
+import {
+  DefaultDigestNotification,
+  type DigestContext,
+  type DigestItem,
+  type DigestNotificationFactory,
+} from './digest-notification';
 import { PreferenceCenterService } from './preference-center.service';
 import { evaluateQuietHours } from './quiet-hours';
 import { DIGEST_OPTIONS, PENDING_DIGEST_STORE } from './tokens';

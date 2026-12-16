@@ -12,6 +12,6 @@ declare module 'mjml' {
     html: string;
     errors: unknown[];
   }
-  const mjml2html: (mjml: string, options?: MjmlOptions) => MjmlResult;
+  const mjml2html: (mjml: string, options?: MjmlOptions) => MjmlResult | Promise<MjmlResult>;
   export default mjml2html;
 }

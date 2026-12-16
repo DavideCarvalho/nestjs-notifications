@@ -1,5 +1,5 @@
-import { ChannelRunner, NotificationSerializer } from '@dudousxd/nestjs-notifications-core';
 import type { NotificationJob } from '@dudousxd/nestjs-notifications-core';
+import { ChannelRunner, NotificationSerializer } from '@dudousxd/nestjs-notifications-core';
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Inject, Logger, Optional } from '@nestjs/common';
 import type { Job } from 'bullmq';

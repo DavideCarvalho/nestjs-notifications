@@ -14,13 +14,13 @@ import type { DeliveryStatus } from '../interfaces';
 import {
   DEFAULT_SNS_MAX_MESSAGE_AGE_MS,
   InMemorySnsMessageIdStore,
+  isSnsUrl,
+  parseSnsMessage,
   type SnsCertificateLoader,
   type SnsMessage,
   type SnsMessageIdStore,
   SnsMessageVerifier,
   SnsVerificationError,
-  isSnsUrl,
-  parseSnsMessage,
 } from './sns-message-verifier';
 
 /** Options for {@link createSesNotificationController}. */

@@ -1,19 +1,19 @@
 import {
-  CONTEXT_ACCESSOR,
   type ChannelDriver,
+  CONTEXT_ACCESSOR,
+  createChannel,
   type DeliveryContext,
+  getHandler,
   type Notifiable,
   type NotifiableRef,
   type Notification,
-  createChannel,
-  getHandler,
   notifiableRef,
   notificationName,
   routeFor,
 } from '@dudousxd/nestjs-notifications-core';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type { DatabaseNotification, NewStoredNotification, NotificationStore } from './interfaces';
-import { type TenancyOption, readTenancy, sendTenancyOption, stampTenantId } from './tenancy';
+import { readTenancy, sendTenancyOption, stampTenantId, type TenancyOption } from './tenancy';
 import { DATABASE_TENANCY, NOTIFICATION_STORE } from './tokens';
 
 /** Channel handle: use as `@Database()` on a payload method, or as a token in `via()`. */

@@ -7,7 +7,7 @@ import type { NotificationStoreContractContext } from '../../../test-contracts/n
 import type { PendingDigestStoreContractContext } from '../../../test-contracts/pending-digest-store.contract';
 import { DrizzleNotificationStore } from './drizzle-notification.store';
 import { DrizzlePendingDigestStore } from './drizzle-pending-digest.store';
-import { type NotificationTables, createNotificationTables } from './schema';
+import { createNotificationTables, type NotificationTables } from './schema';
 import type { DrizzlePgDatabase } from './tokens';
 
 /**

@@ -2,10 +2,10 @@ import type { Notifiable } from '@dudousxd/nestjs-notifications-core';
 import type { MessageEvent } from '@nestjs/common';
 import { firstValueFrom, take } from 'rxjs';
 import { describe, expect, it } from 'vitest';
-import { sseKey } from './sse-key';
-import { SseChannel } from './sse.channel';
 import type { SseNotification } from './sse.channel';
+import { SseChannel } from './sse.channel';
 import { SseHub } from './sse.hub';
+import { sseKey } from './sse-key';
 
 class TestUser implements Notifiable {
   constructor(public id: string) {}

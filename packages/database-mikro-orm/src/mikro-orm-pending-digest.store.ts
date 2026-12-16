@@ -10,12 +10,12 @@ import { EntityManager } from '@mikro-orm/core';
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import {
   DigestWindowEntity,
-  PendingDigestEntity,
   digestWindowEntity,
+  PendingDigestEntity,
   pendingDigestEntity,
 } from './pending-digest.entity';
 import { ensurePendingDigestTables } from './pending-digest.schema';
-import { MIKRO_ORM_NOTIFICATIONS_OPTIONS, assertSchemaSupported } from './schema-name';
+import { assertSchemaSupported, MIKRO_ORM_NOTIFICATIONS_OPTIONS } from './schema-name';
 
 /** Ids per `DELETE … IN (…)`, well under every engine's bind-parameter limit. */
 const CLEAR_CHUNK = 1000;

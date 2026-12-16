@@ -1,8 +1,8 @@
 import type { Notifiable, Notification } from '@dudousxd/nestjs-notifications-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DiscordMessage } from './discord-message';
-import { DiscordChannel } from './discord.channel';
 import type { DiscordNotification } from './discord.channel';
+import { DiscordChannel } from './discord.channel';
+import { DiscordMessage } from './discord-message';
 
 const WEBHOOK = 'https://discord.com/api/webhooks/123/abc';
 

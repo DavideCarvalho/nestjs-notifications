@@ -3,22 +3,22 @@ import type {
   NewStoredNotification,
   NotificationOwnerRef,
   NotificationStore,
-  PaginateForNotifiableOptions,
   PaginatedStoredNotifications,
+  PaginateForNotifiableOptions,
   StoredNotification,
   UpsertStoredNotification,
 } from '@dudousxd/nestjs-notifications-database';
 import { Inject, Injectable, Optional } from '@nestjs/common';
-import { type SQL, and, count, desc, eq, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNotNull, isNull, lte, type SQL, sql } from 'drizzle-orm';
 import {
   type NotificationTables,
-  notificationTables,
   notificationsSchemaDdl,
+  notificationTables,
   runSchemaDdl,
 } from './schema';
 import {
-  DRIZZLE_NOTIFICATIONS_DB,
   DRIZZLE_NOTIFICATION_TABLES,
+  DRIZZLE_NOTIFICATIONS_DB,
   type DrizzlePgDatabase,
 } from './tokens';
 

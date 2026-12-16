@@ -4,7 +4,7 @@ import {
   RouteFor,
 } from '@dudousxd/nestjs-notifications-core';
 import { Mail, MailChannelModule, MailMessage } from '@dudousxd/nestjs-notifications-mail';
-import { InMemoryMailTransport, MailModule, MailTransport, Mailer } from '@nestjs/mail';
+import { InMemoryMailTransport, Mailer, MailModule, MailTransport } from '@nestjs/mail';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import { DeliveryTrackingModule } from '../delivery-tracking.module';

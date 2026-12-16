@@ -1,5 +1,5 @@
-import { type KeyObject, generateKeyPairSync, sign } from 'node:crypto';
-import { type SnsMessage, buildSnsStringToSign } from './sns-message-verifier';
+import { generateKeyPairSync, type KeyObject, sign } from 'node:crypto';
+import { buildSnsStringToSign, type SnsMessage } from './sns-message-verifier';
 
 /**
  * Test-only helpers (not exported from the package): a real RSA key pair and a self-signed X.509

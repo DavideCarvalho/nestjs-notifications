@@ -1,4 +1,3 @@
-export { SlackMessage, type SlackPayload } from './slack-message';
 export {
   Slack,
   SlackChannel,
@@ -10,4 +9,5 @@ export {
   SlackChannelModule,
   type SlackChannelModuleOptions,
 } from './slack.module';
+export { SlackMessage, type SlackPayload } from './slack-message';
 export { SLACK_OPTIONS, SLACK_OPTIONS_RESOLVER } from './tokens';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type QuietHours, evaluateQuietHours } from './quiet-hours';
+import { evaluateQuietHours, type QuietHours } from './quiet-hours';
 
 /** Build a UTC Date for a given wall-clock UTC time today. */
 function utcAt(hour: number, minute = 0): Date {

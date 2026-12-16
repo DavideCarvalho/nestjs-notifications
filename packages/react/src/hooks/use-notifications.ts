@@ -1,6 +1,6 @@
-import type { NotificationsClient } from '@dudousxd/nestjs-notifications-client';
 import type {
   NotificationItem,
+  NotificationsClient,
   NotificationsClientOptions,
   ReadSyncEvent,
 } from '@dudousxd/nestjs-notifications-client';

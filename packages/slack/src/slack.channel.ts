@@ -1,11 +1,11 @@
 import {
   BaseChannel,
   type ChannelContext,
+  createChannel,
   type DeliveryContext,
+  isHttpsUrl,
   type Notifiable,
   type Notification,
-  createChannel,
-  isHttpsUrl,
   postJson,
   routeFor,
 } from '@dudousxd/nestjs-notifications-core';

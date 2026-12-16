@@ -30,12 +30,12 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "peerDependencies": {
-    "@dudousxd/nestjs-notifications-core": ">=0.1.0 <1.0.0",
+    "@dudousxd/nestjs-notifications-core": ">=0.1.0 <2.0.0",
     "@nestjs/common": "^10.0.0 || ^11.0.0 || ^12.0.0",
-    "web-push": "^3.6.0",
-    "firebase-admin": "^12.0.0 || ^13.0.0",
-    "expo-server-sdk": "^3.10.0",
-    "@parse/node-apn": ">=6"
+    "@parse/node-apn": ">=6",
+    "expo-server-sdk": "^3.10.0 || ^8.0.0",
+    "firebase-admin": "^12.0.0 || ^13.0.0 || ^14.0.0",
+    "web-push": "^3.6.0 || ^4.0.0"
   },
   "peerDependenciesMeta": {
     "web-push": {
@@ -52,15 +52,15 @@
     }
   },
   "devDependencies": {
-    "@dudousxd/nestjs-notifications-core": "workspace:^",
-    "@nestjs/common": "12.3.2",
-    "web-push": "3.6.7",
-    "firebase-admin": "13.10.0",
-    "expo-server-sdk": "3.15.0",
-    "@parse/node-apn": "8.1.0",
+    "@dudousxd/nestjs-notifications-core": "^0.14.0",
+    "@nestjs/common": "^12.7.0",
+    "@parse/node-apn": "^8.2.0",
+    "@types/web-push": "3.6.4",
+    "expo-server-sdk": "^8.0.0",
+    "firebase-admin": "^14.6.0",
     "reflect-metadata": "0.2.2",
-    "typescript": "5.9.3",
-    "@types/web-push": "3.6.4"
+    "typescript": "7.0.2",
+    "web-push": "^4.0.0"
   },
   "module": "./dist/index.js",
   "exports": {

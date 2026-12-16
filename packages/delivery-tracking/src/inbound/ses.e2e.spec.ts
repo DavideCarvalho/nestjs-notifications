@@ -7,7 +7,7 @@ import { DeliveryTrackingModule } from '../delivery-tracking.module';
 import type { DeliveryTrackingStore } from '../interfaces';
 import { DELIVERY_TRACKING_STORE } from '../tokens';
 import { createSesNotificationController } from './ses.controller';
-import { TEST_TOPIC_ARN, createTestSigner, sesNotification } from './sns-test-fixtures';
+import { createTestSigner, sesNotification, TEST_TOPIC_ARN } from './sns-test-fixtures';
 
 const signer = createTestSigner();
 

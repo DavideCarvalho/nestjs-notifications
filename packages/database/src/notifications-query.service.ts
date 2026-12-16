@@ -8,7 +8,7 @@ import { Inject, Injectable, Logger, NotFoundException, Optional } from '@nestjs
 import type { NotificationOwnerRef, NotificationStore, StoredNotification } from './interfaces';
 import { type OffsetPage, type OffsetPageMeta, offsetPage } from './list-api';
 import { READ_SYNC_PUBLISHER, type ReadSyncPublisher } from './read-sync';
-import { type InboxScope, type TenancyOption, inboxScope, readTenancy } from './tenancy';
+import { type InboxScope, inboxScope, readTenancy, type TenancyOption } from './tenancy';
 import { DATABASE_TENANCY, NOTIFICATION_STORE } from './tokens';
 
 /** A notifiable, or just a stable reference to one. Accepted by every query method. */

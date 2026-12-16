@@ -1,7 +1,7 @@
 import {
   type ChannelGateContext,
-  type PreferenceGate,
   notifiableRef,
+  type PreferenceGate,
 } from '@dudousxd/nestjs-notifications-core';
 import { Inject, Injectable } from '@nestjs/common';
 import type { PreferenceStore } from './interfaces';

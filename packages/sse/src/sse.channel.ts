@@ -1,16 +1,16 @@
 import {
   type ChannelContext,
   type ChannelDriver,
+  createChannel,
   type DeliveryContext,
+  getHandler,
   type Notifiable,
   type Notification,
-  createChannel,
-  getHandler,
   routeFor,
 } from '@dudousxd/nestjs-notifications-core';
 import { Inject, Injectable } from '@nestjs/common';
-import { sseKey } from './sse-key';
 import { SseHub } from './sse.hub';
+import { sseKey } from './sse-key';
 import { SSE_OPTIONS } from './tokens';
 
 /** Channel handle: use as `@Sse()` on a payload method, or as a token in `via()`. */

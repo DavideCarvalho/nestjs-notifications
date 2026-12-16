@@ -31,11 +31,11 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "peerDependencies": {
-    "@dudousxd/nestjs-notifications-database": ">=0.1.0 <1.0.0",
-    "@dudousxd/nestjs-notifications-preferences": ">=0.1.0 <1.0.0",
+    "@dudousxd/nestjs-notifications-database": ">=0.1.0 <2.0.0",
+    "@dudousxd/nestjs-notifications-preferences": ">=0.1.0 <2.0.0",
     "@nestjs/common": "^10.0.0 || ^11.0.0 || ^12.0.0",
     "@nestjs/typeorm": "^10.0.0 || ^11.0.0 || ^12.0.0",
-    "typeorm": "^0.3.0"
+    "typeorm": "^0.3.0 || ^1.0.0"
   },
   "peerDependenciesMeta": {
     "@dudousxd/nestjs-notifications-preferences": {
@@ -44,18 +44,18 @@
   },
   "devDependencies": {
     "@dudousxd/nestjs-notifications-core": "workspace:^",
-    "@dudousxd/nestjs-notifications-database": "workspace:^",
-    "@dudousxd/nestjs-notifications-preferences": "workspace:^",
-    "@nestjs/common": "12.3.2",
-    "@nestjs/typeorm": "12.0.2",
-    "@testcontainers/mysql": "10.18.0",
-    "@testcontainers/postgresql": "10.18.0",
-    "mysql2": "3.24.6",
+    "@dudousxd/nestjs-notifications-database": "^0.20.0",
+    "@dudousxd/nestjs-notifications-preferences": "^0.9.0",
+    "@nestjs/common": "^12.7.0",
+    "@nestjs/typeorm": "^12.0.3",
+    "@testcontainers/mysql": "12.2.3",
+    "@testcontainers/postgresql": "12.2.3",
+    "mysql2": "3.27.0",
     "pg": "8.23.1",
     "reflect-metadata": "0.2.2",
-    "typeorm": "0.3.31",
-    "typescript": "5.9.3",
-    "sqlite3": "5.1.7"
+    "sqlite3": "6.0.1",
+    "typeorm": "^1.1.4",
+    "typescript": "7.0.2"
   },
   "module": "./dist/index.js",
   "exports": {

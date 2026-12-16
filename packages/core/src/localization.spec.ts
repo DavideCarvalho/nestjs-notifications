@@ -1,5 +1,5 @@
 import { EventEmitterModule } from '@nestjs/event-emitter';
-import { I18nModule, InMemoryI18nLoader, t as ambientT } from '@nestjs/i18n';
+import { t as ambientT, I18nModule, InMemoryI18nLoader } from '@nestjs/i18n';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { ChannelRegistry } from './channel-registry';
@@ -12,10 +12,10 @@ import type {
   Notification,
 } from './interfaces';
 import {
-  type LocaleResolver,
-  PropertyLocaleResolver,
   baseLocale,
   keyTranslator,
+  type LocaleResolver,
+  PropertyLocaleResolver,
 } from './localization';
 import { NotificationService } from './notification.service';
 import { NotificationsModule } from './notifications.module';

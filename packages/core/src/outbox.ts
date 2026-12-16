@@ -9,5 +9,5 @@ export {
 } from './outbox/constants';
 export type { OutboxDispatcherOptions } from './outbox/options';
 export { OutboxDispatcher } from './outbox/outbox.dispatcher';
+export { type OutboxDispatcherConfig, outboxDispatcher } from './outbox/outbox-dispatcher.helper';
 export { OutboxNotificationHandler } from './outbox/outbox-notification.handler';
-export { outboxDispatcher, type OutboxDispatcherConfig } from './outbox/outbox-dispatcher.helper';
