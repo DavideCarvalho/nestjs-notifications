@@ -52,7 +52,7 @@
     }
   },
   "devDependencies": {
-    "@dudousxd/nestjs-notifications-core": "^0.14.0",
+    "@dudousxd/nestjs-notifications-core": "workspace:^",
     "@nestjs/common": "^12.7.0",
     "@parse/node-apn": "^8.2.0",
     "@types/web-push": "3.6.4",

@@ -46,8 +46,8 @@
   },
   "devDependencies": {
     "@dudousxd/nestjs-notifications-core": "workspace:^",
-    "@dudousxd/nestjs-notifications-database": "^0.20.0",
-    "@dudousxd/nestjs-notifications-preferences": "^0.9.0",
+    "@dudousxd/nestjs-notifications-database": "workspace:^",
+    "@dudousxd/nestjs-notifications-preferences": "workspace:^",
     "@mikro-orm/core": "^7.2.14",
     "@mikro-orm/decorators": "^7.2.14",
     "@mikro-orm/mysql": "7.2.14",

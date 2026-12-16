@@ -49,8 +49,8 @@
   },
   "devDependencies": {
     "@dudousxd/nestjs-notifications-core": "workspace:^",
-    "@dudousxd/nestjs-notifications-database": "^0.20.0",
-    "@dudousxd/nestjs-notifications-preferences": "^0.9.0",
+    "@dudousxd/nestjs-notifications-database": "workspace:^",
+    "@dudousxd/nestjs-notifications-preferences": "workspace:^",
     "@electric-sql/pglite": "0.6.3",
     "@nestjs/common": "^12.7.0",
     "@nestjs/core": "12.7.1",

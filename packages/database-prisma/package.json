@@ -43,8 +43,8 @@
   },
   "devDependencies": {
     "@dudousxd/nestjs-notifications-core": "workspace:^",
-    "@dudousxd/nestjs-notifications-database": "^0.20.0",
-    "@dudousxd/nestjs-notifications-preferences": "^0.9.0",
+    "@dudousxd/nestjs-notifications-database": "workspace:^",
+    "@dudousxd/nestjs-notifications-preferences": "workspace:^",
     "@nestjs/common": "^12.7.0",
     "@prisma/client": "^7.10.1",
     "prisma": "7.10.1",

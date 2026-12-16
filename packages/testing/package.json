@@ -33,7 +33,7 @@
     "@nestjs/common": "^10.0.0 || ^11.0.0 || ^12.0.0"
   },
   "devDependencies": {
-    "@dudousxd/nestjs-notifications-core": "^0.14.0",
+    "@dudousxd/nestjs-notifications-core": "workspace:^",
     "@nestjs/common": "^12.7.0",
     "reflect-metadata": "0.2.2",
     "typescript": "7.0.2"

@@ -125,8 +125,8 @@ importers:
   packages/broadcast:
     devDependencies:
       '@dudousxd/nestjs-notifications-core':
-        specifier: ^0.14.0
-        version: 0.14.0(82934162de4d76f6b487b088f0785c93)
+        specifier: workspace:^
+        version: link:../core
       '@nestjs/common':
         specifier: 12.7.1
         version: 12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -149,8 +149,8 @@ importers:
   packages/bullmq:
     devDependencies:
       '@dudousxd/nestjs-notifications-core':
-        specifier: ^0.14.0
-        version: 0.14.0(82934162de4d76f6b487b088f0785c93)
+        specifier: workspace:^
+        version: link:../core
       '@nestjs/bullmq':
         specifier: ^12.0.2
         version: 12.0.2(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.1)(bullmq@6.7.14(ioredis@6.2.0)(pg@8.23.1))
@@ -219,8 +219,8 @@ importers:
   packages/database:
     devDependencies:
       '@dudousxd/nestjs-notifications-core':
-        specifier: ^0.14.0
-        version: 0.14.0(82934162de4d76f6b487b088f0785c93)
+        specifier: workspace:^
+        version: link:../core
       '@nestjs/authorization':
         specifier: 1.0.0
         version: 1.0.0(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.1)(@nestjs/websockets@12.7.0)(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -249,11 +249,11 @@ importers:
         specifier: workspace:^
         version: link:../core
       '@dudousxd/nestjs-notifications-database':
-        specifier: ^0.20.0
-        version: 0.20.0(@dudousxd/nestjs-notifications-core@packages+core)(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))
+        specifier: workspace:^
+        version: link:../database
       '@dudousxd/nestjs-notifications-preferences':
-        specifier: ^0.9.0
-        version: 0.9.0(@dudousxd/nestjs-notifications-core@packages+core)(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.1)
+        specifier: workspace:^
+        version: link:../preferences
       '@electric-sql/pglite':
         specifier: 0.6.3
         version: 0.6.3
@@ -291,11 +291,11 @@ importers:
         specifier: workspace:^
         version: link:../core
       '@dudousxd/nestjs-notifications-database':
-        specifier: ^0.20.0
-        version: 0.20.0(@dudousxd/nestjs-notifications-core@packages+core)(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))
+        specifier: workspace:^
+        version: link:../database
       '@dudousxd/nestjs-notifications-preferences':
-        specifier: ^0.9.0
-        version: 0.9.0(@dudousxd/nestjs-notifications-core@packages+core)(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.1)
+        specifier: workspace:^
+        version: link:../preferences
       '@mikro-orm/core':
         specifier: ^7.2.14
         version: 7.2.14(dataloader@2.2.3)
@@ -336,11 +336,11 @@ importers:
         specifier: workspace:^
         version: link:../core
       '@dudousxd/nestjs-notifications-database':
-        specifier: ^0.20.0
-        version: 0.20.0(@dudousxd/nestjs-notifications-core@packages+core)(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))
+        specifier: workspace:^
+        version: link:../database
       '@dudousxd/nestjs-notifications-preferences':
-        specifier: ^0.9.0
-        version: 0.9.0(@dudousxd/nestjs-notifications-core@packages+core)(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.1)
+        specifier: workspace:^
+        version: link:../preferences
       '@nestjs/common':
         specifier: 12.7.1
         version: 12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -363,11 +363,11 @@ importers:
         specifier: workspace:^
         version: link:../core
       '@dudousxd/nestjs-notifications-database':
-        specifier: ^0.20.0
-        version: 0.20.0(@dudousxd/nestjs-notifications-core@packages+core)(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))
+        specifier: workspace:^
+        version: link:../database
       '@dudousxd/nestjs-notifications-preferences':
-        specifier: ^0.9.0
-        version: 0.9.0(@dudousxd/nestjs-notifications-core@packages+core)(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.1)
+        specifier: workspace:^
+        version: link:../preferences
       '@nestjs/common':
         specifier: 12.7.1
         version: 12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -402,11 +402,11 @@ importers:
   packages/delivery-tracking:
     devDependencies:
       '@dudousxd/nestjs-notifications-core':
-        specifier: ^0.14.0
-        version: 0.14.0(82934162de4d76f6b487b088f0785c93)
+        specifier: workspace:^
+        version: link:../core
       '@dudousxd/nestjs-notifications-mail':
-        specifier: ^0.12.0
-        version: 0.12.0(@dudousxd/nestjs-notifications-core@0.14.0(@dudousxd/nestjs-context@0.1.0(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.1)(reflect-metadata@0.2.2))(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.1)(@nestjs/event-emitter@12.0.3(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.1))(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/mail@1.0.0(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@react-email/render@2.3.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(marked@18.4.2)(mjml@5.4.1(svgo@4.1.0)(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: workspace:^
+        version: link:../mail
       '@nestjs/authorization':
         specifier: 1.0.0
         version: 1.0.0(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.1)(@nestjs/websockets@12.7.0)(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -444,8 +444,8 @@ importers:
         specifier: ^0.13.0
         version: 0.13.0(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.1)(reflect-metadata@0.2.2)
       '@dudousxd/nestjs-notifications-core':
-        specifier: ^0.14.0
-        version: 0.14.0(82934162de4d76f6b487b088f0785c93)
+        specifier: workspace:^
+        version: link:../core
       '@nestjs/common':
         specifier: 12.7.1
         version: 12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -471,8 +471,8 @@ importers:
   packages/discord:
     devDependencies:
       '@dudousxd/nestjs-notifications-core':
-        specifier: ^0.14.0
-        version: 0.14.0(82934162de4d76f6b487b088f0785c93)
+        specifier: workspace:^
+        version: link:../core
       '@nestjs/common':
         specifier: 12.7.1
         version: 12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -486,8 +486,8 @@ importers:
   packages/event-emitter:
     devDependencies:
       '@dudousxd/nestjs-notifications-core':
-        specifier: ^0.14.0
-        version: 0.14.0(82934162de4d76f6b487b088f0785c93)
+        specifier: workspace:^
+        version: link:../core
       '@nestjs/common':
         specifier: 12.7.1
         version: 12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -510,8 +510,8 @@ importers:
   packages/mail:
     devDependencies:
       '@dudousxd/nestjs-notifications-core':
-        specifier: ^0.14.0
-        version: 0.14.0(82934162de4d76f6b487b088f0785c93)
+        specifier: workspace:^
+        version: link:../core
       '@nestjs/common':
         specifier: 12.7.1
         version: 12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -561,8 +561,8 @@ importers:
   packages/preferences:
     devDependencies:
       '@dudousxd/nestjs-notifications-core':
-        specifier: ^0.14.0
-        version: 0.14.0(82934162de4d76f6b487b088f0785c93)
+        specifier: workspace:^
+        version: link:../core
       '@nestjs/authorization':
         specifier: 1.0.0
         version: 1.0.0(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.1)(@nestjs/websockets@12.7.0)(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -591,8 +591,8 @@ importers:
   packages/push:
     devDependencies:
       '@dudousxd/nestjs-notifications-core':
-        specifier: ^0.14.0
-        version: 0.14.0(82934162de4d76f6b487b088f0785c93)
+        specifier: workspace:^
+        version: link:../core
       '@nestjs/common':
         specifier: 12.7.1
         version: 12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -643,8 +643,8 @@ importers:
   packages/redis:
     devDependencies:
       '@dudousxd/nestjs-notifications-core':
-        specifier: ^0.14.0
-        version: 0.14.0(82934162de4d76f6b487b088f0785c93)
+        specifier: workspace:^
+        version: link:../core
       '@nestjs/common':
         specifier: 12.7.1
         version: 12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -682,8 +682,8 @@ importers:
   packages/slack:
     devDependencies:
       '@dudousxd/nestjs-notifications-core':
-        specifier: ^0.14.0
-        version: 0.14.0(82934162de4d76f6b487b088f0785c93)
+        specifier: workspace:^
+        version: link:../core
       '@nestjs/common':
         specifier: 12.7.1
         version: 12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -700,8 +700,8 @@ importers:
         specifier: ^3.1190.0
         version: 3.1190.0
       '@dudousxd/nestjs-notifications-core':
-        specifier: ^0.14.0
-        version: 0.14.0(82934162de4d76f6b487b088f0785c93)
+        specifier: workspace:^
+        version: link:../core
       '@nestjs/common':
         specifier: 12.7.1
         version: 12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -721,8 +721,8 @@ importers:
   packages/sse:
     devDependencies:
       '@dudousxd/nestjs-notifications-core':
-        specifier: ^0.14.0
-        version: 0.14.0(82934162de4d76f6b487b088f0785c93)
+        specifier: workspace:^
+        version: link:../core
       '@nestjs/authorization':
         specifier: 1.0.0
         version: 1.0.0(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.1)(@nestjs/websockets@12.7.0)(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -751,8 +751,8 @@ importers:
   packages/teams:
     devDependencies:
       '@dudousxd/nestjs-notifications-core':
-        specifier: ^0.14.0
-        version: 0.14.0(82934162de4d76f6b487b088f0785c93)
+        specifier: workspace:^
+        version: link:../core
       '@nestjs/common':
         specifier: 12.7.1
         version: 12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -766,8 +766,8 @@ importers:
   packages/telegram:
     devDependencies:
       '@dudousxd/nestjs-notifications-core':
-        specifier: ^0.14.0
-        version: 0.14.0(82934162de4d76f6b487b088f0785c93)
+        specifier: workspace:^
+        version: link:../core
       '@nestjs/common':
         specifier: 12.7.1
         version: 12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -781,8 +781,8 @@ importers:
   packages/telescope:
     devDependencies:
       '@dudousxd/nestjs-notifications-core':
-        specifier: ^0.14.0
-        version: 0.14.0(82934162de4d76f6b487b088f0785c93)
+        specifier: workspace:^
+        version: link:../core
       '@dudousxd/nestjs-telescope':
         specifier: ^5.16.1
         version: 5.16.1(@dudousxd/nestjs-context@0.1.0(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.1)(reflect-metadata@0.2.2))(@nestjs/authorization@1.0.0(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.1)(@nestjs/websockets@12.7.0)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.1)(bullmq@6.7.14(ioredis@6.2.0)(pg@8.23.1))(ioredis@6.2.0)(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -805,8 +805,8 @@ importers:
   packages/testing:
     devDependencies:
       '@dudousxd/nestjs-notifications-core':
-        specifier: ^0.14.0
-        version: 0.14.0(82934162de4d76f6b487b088f0785c93)
+        specifier: workspace:^
+        version: link:../core
       '@nestjs/common':
         specifier: 12.7.1
         version: 12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -820,8 +820,8 @@ importers:
   packages/webhook:
     devDependencies:
       '@dudousxd/nestjs-notifications-core':
-        specifier: ^0.14.0
-        version: 0.14.0(82934162de4d76f6b487b088f0785c93)
+        specifier: workspace:^
+        version: link:../core
       '@nestjs/common':
         specifier: 12.7.1
         version: 12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -1245,65 +1245,6 @@ packages:
         optional: true
       reflect-metadata:
         optional: true
-
-  '@dudousxd/nestjs-notifications-core@0.14.0':
-    resolution: {integrity: sha512-PUyQ1XRCToaf/zXkM8eqQ+wZIq70p0qVkE/b15x20dR1Falk84R2+sqnP1sRIH+azoUT9qbJPS2NNCm1tzS/SQ==}
-    engines: {node: '>=24'}
-    peerDependencies:
-      '@dudousxd/nestjs-context': '>=0.1.0'
-      '@nestjs/common': 12.7.1
-      '@nestjs/core': 12.7.1
-      '@nestjs/event-emitter': ^2.0.0 || ^3.0.0 || ^12.0.0
-      '@nestjs/i18n': '>=0.0.3 <0.1.0'
-      '@nestjs/outbox': '>=0.1.4 <0.2.0'
-      reflect-metadata: ^0.2.0
-      rxjs: ^7.0.0
-    peerDependenciesMeta:
-      '@dudousxd/nestjs-context':
-        optional: true
-      '@nestjs/i18n':
-        optional: true
-      '@nestjs/outbox':
-        optional: true
-
-  '@dudousxd/nestjs-notifications-database@0.20.0':
-    resolution: {integrity: sha512-gtCgU4k7c3sEnFI6K508gIkhBmrovLSIVev9d36Mtf4IMSr9JjVOdDufDcIMOyy7Qd96vb3da5gQ3ChI9ItWkg==}
-    engines: {node: '>=24'}
-    peerDependencies:
-      '@dudousxd/nestjs-notifications-core': '>=0.1.0 <1.0.0'
-      '@nestjs/common': 12.7.1
-
-  '@dudousxd/nestjs-notifications-mail@0.12.0':
-    resolution: {integrity: sha512-d9W7x6FSfKoJE2vxnpna/6wYsAY7XwRMaS1DYC2aKM1WL9y9kXizrX2mL9gyV/RkKRGbXTwDoq6/nQuX83LEbA==}
-    engines: {node: '>=24'}
-    peerDependencies:
-      '@dudousxd/nestjs-notifications-core': '>=0.1.0 <1.0.0'
-      '@nestjs/common': 12.7.1
-      '@nestjs/mail': '>=0.0.2 <0.1.0'
-      '@react-email/render': '>=1'
-      marked: '>=12'
-      mjml: '>=4'
-      react: '>=18'
-      react-dom: '>=18'
-    peerDependenciesMeta:
-      '@react-email/render':
-        optional: true
-      marked:
-        optional: true
-      mjml:
-        optional: true
-      react:
-        optional: true
-      react-dom:
-        optional: true
-
-  '@dudousxd/nestjs-notifications-preferences@0.9.0':
-    resolution: {integrity: sha512-dPKqL7ZC12aYgZ7NiWAmDkMLG1nqcxs0zT18bQPrLzvym9M3Jl7DPOH3vaCuy2sIP7WeqI4fH2DTAm1MpqFgtw==}
-    engines: {node: '>=24'}
-    peerDependencies:
-      '@dudousxd/nestjs-notifications-core': '>=0.1.0 <1.0.0'
-      '@nestjs/common': 12.7.1
-      '@nestjs/core': 12.7.1
 
   '@dudousxd/nestjs-telescope@5.16.1':
     resolution: {integrity: sha512-Hbh25b9cksr/Jkq2nXdJg9rCeyt11vg3tXUuGkdq0J7q687PcFhoEkQudkX5MQgrTzxr6SeoumU3C6ZnKKZHug==}
@@ -7853,40 +7794,6 @@ snapshots:
       '@nestjs/common': 12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@nestjs/core': 12.7.1(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/platform-express@12.7.1)(@nestjs/websockets@12.7.0)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       reflect-metadata: 0.2.2
-
-  '@dudousxd/nestjs-notifications-core@0.14.0(82934162de4d76f6b487b088f0785c93)':
-    dependencies:
-      '@nestjs/common': 12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2)
-      '@nestjs/core': 12.7.1(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/platform-express@12.7.1)(@nestjs/websockets@12.7.0)(reflect-metadata@0.2.2)(rxjs@7.8.2)
-      '@nestjs/event-emitter': 12.0.3(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.1)
-      reflect-metadata: 0.2.2
-      rxjs: 7.8.2
-    optionalDependencies:
-      '@dudousxd/nestjs-context': 0.1.0(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.1)(reflect-metadata@0.2.2)
-      '@nestjs/outbox': 1.0.0(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.1)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.3)(@opentelemetry/api@1.10.0)(@prisma/client@7.10.1(prisma@7.10.1(@types/node@26.6.12)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(better-sqlite3@13.2.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2))(better-sqlite3@13.2.0)(kysely@0.29.9)(mysql2@3.27.0(@types/node@26.6.12))(pg@8.23.1)(postgres@3.4.7)(prisma@7.10.1(@types/node@26.6.12)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(better-sqlite3@13.2.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(sqlite3@6.0.1))(kysely@0.29.9)(mysql2@3.27.0(@types/node@26.6.12))(pg@8.23.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)
-
-  '@dudousxd/nestjs-notifications-database@0.20.0(@dudousxd/nestjs-notifications-core@packages+core)(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))':
-    dependencies:
-      '@dudousxd/nestjs-notifications-core': link:packages/core
-      '@nestjs/common': 12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2)
-
-  '@dudousxd/nestjs-notifications-mail@0.12.0(@dudousxd/nestjs-notifications-core@0.14.0(@dudousxd/nestjs-context@0.1.0(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.1)(reflect-metadata@0.2.2))(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.1)(@nestjs/event-emitter@12.0.3(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.1))(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/mail@1.0.0(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@react-email/render@2.3.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(marked@18.4.2)(mjml@5.4.1(svgo@4.1.0)(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
-    dependencies:
-      '@dudousxd/nestjs-notifications-core': 0.14.0(82934162de4d76f6b487b088f0785c93)
-      '@nestjs/common': 12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2)
-      '@nestjs/mail': 1.0.0(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)
-    optionalDependencies:
-      '@react-email/render': 2.3.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      marked: 18.4.2
-      mjml: 5.4.1(svgo@4.1.0)(typescript@7.0.2)
-      react: 19.3.1
-      react-dom: 19.3.1(react@19.3.1)
-
-  '@dudousxd/nestjs-notifications-preferences@0.9.0(@dudousxd/nestjs-notifications-core@packages+core)(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.1)':
-    dependencies:
-      '@dudousxd/nestjs-notifications-core': link:packages/core
-      '@nestjs/common': 12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2)
-      '@nestjs/core': 12.7.1(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/platform-express@12.7.1)(@nestjs/websockets@12.7.0)(reflect-metadata@0.2.2)(rxjs@7.8.2)
 
   '@dudousxd/nestjs-telescope@5.16.1(@dudousxd/nestjs-context@0.1.0(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.1)(reflect-metadata@0.2.2))(@nestjs/authorization@1.0.0(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.1)(@nestjs/websockets@12.7.0)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/common@12.7.1(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.1)(bullmq@6.7.14(ioredis@6.2.0)(pg@8.23.1))(ioredis@6.2.0)(reflect-metadata@0.2.2)(rxjs@7.8.2)':
     dependencies:

@@ -35,7 +35,7 @@
     "ioredis": "^5.0.0 || ^6.0.0"
   },
   "devDependencies": {
-    "@dudousxd/nestjs-notifications-core": "^0.14.0",
+    "@dudousxd/nestjs-notifications-core": "workspace:^",
     "@nestjs/common": "^12.7.0",
     "ioredis": "^6.2.0",
     "reflect-metadata": "0.2.2",

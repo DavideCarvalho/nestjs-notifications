@@ -37,7 +37,7 @@
     "socket.io": "^4.0.0"
   },
   "devDependencies": {
-    "@dudousxd/nestjs-notifications-core": "^0.14.0",
+    "@dudousxd/nestjs-notifications-core": "workspace:^",
     "@nestjs/common": "^12.7.0",
     "@nestjs/platform-socket.io": "^12.7.0",
     "@nestjs/websockets": "^12.7.0",
