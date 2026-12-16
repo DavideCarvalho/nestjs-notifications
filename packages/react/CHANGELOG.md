@@ -1,5 +1,16 @@
 # @dudousxd/nestjs-notifications-react
 
+## 1.0.0
+
+### Major Changes
+
+- [#134](https://github.com/DavideCarvalho/nestjs-notifications/pull/134) [`8d4ce50`](https://github.com/DavideCarvalho/nestjs-notifications/commit/8d4ce50ca90ad37c59b0db3d60637da34d46ffee) Thanks [@DavideCarvalho](https://github.com/DavideCarvalho)! - Refresh dependencies to their latest versions and promote every package still at 0.x to 1.0.0.
+
+### Patch Changes
+
+- Updated dependencies [[`8d4ce50`](https://github.com/DavideCarvalho/nestjs-notifications/commit/8d4ce50ca90ad37c59b0db3d60637da34d46ffee)]:
+  - @dudousxd/nestjs-notifications-client@1.0.0
+
 ## 0.10.0
 
 ### Minor Changes
