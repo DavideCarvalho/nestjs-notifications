@@ -156,12 +156,13 @@ export class MikroOrmNotificationStore implements NotificationStore {
       updatedAt: row.updatedAt,
     }));
     if (this.observed(em)) {
-      for (const row of stored) em.persist(em.create(this.entity, row));
-      await em.flush();
-    } else {
-      // One statement; a flush adds a transaction around it.
-      await em.insertMany(this.entity, stored);
+      const entities = stored.map((row) => em.create(this.entity, row));
+      await em.persist(entities).flush();
+      // Read back after the flush: a hook may have changed what was stored.
+      return entities.map(toStored);
     }
+    // One statement; a flush adds a transaction around it.
+    await em.insertMany(this.entity, stored);
     return stored;
   }
 

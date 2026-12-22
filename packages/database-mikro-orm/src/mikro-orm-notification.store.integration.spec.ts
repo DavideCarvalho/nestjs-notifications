@@ -32,6 +32,9 @@ describe('MikroOrmNotificationStore (integration, sqlite)', () => {
       subscribers: [
         {
           getSubscribedEntities: () => [NotificationEntity],
+          beforeCreate: async ({ entity }: { entity: object }) => {
+            (entity as NotificationEntity).data = { n: 2 };
+          },
           afterCreate: async ({ entity }: { entity: object }) => {
             seen.push((entity as NotificationEntity).type);
           },
@@ -42,9 +45,9 @@ describe('MikroOrmNotificationStore (integration, sqlite)', () => {
       await watched.schema.refresh();
       const observed = new MikroOrmNotificationStore(watched.em);
       const input = { notifiableType: 'User', notifiableId: '1', data: { n: 1 } };
-      await observed.save({ ...input, type: 'one' });
+      const one = await observed.save({ ...input, type: 'one' });
       const at = new Date();
-      await observed.insertMany(
+      const more = await observed.insertMany(
         ['two', 'three'].map((type) => ({
           ...input,
           type,
@@ -54,6 +57,9 @@ describe('MikroOrmNotificationStore (integration, sqlite)', () => {
         })),
       );
       expect(seen).toEqual(['one', 'two', 'three']);
+      // What is returned is what was stored, the subscriber's change included.
+      expect([one, ...more].map((row) => row.data)).toEqual([{ n: 2 }, { n: 2 }, { n: 2 }]);
+      expect((await observed.findById('two'))?.data).toEqual({ n: 2 });
       expect(await observed.countUnread('User', '1')).toBe(3);
     } finally {
       await watched.close(true);
