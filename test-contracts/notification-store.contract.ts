@@ -550,6 +550,27 @@ export function runNotificationStoreContract(
         expect(page?.items).toHaveLength(2);
       });
 
+      it('lists one tenant with the rows of no tenant, or only those, all or unread', async () => {
+        if (!store().matchesTenants) return;
+        await seed();
+        const [read] = await store().getForNotifiable('User', '1', 'acme');
+        await store().markAsRead(read?.id ?? '');
+        const tenants = (rows: { tenantId: string | null }[]) => rows.map((r) => r.tenantId).sort();
+        const shared = { id: 'acme', orNull: true };
+        expect(tenants(await store().getForNotifiable('User', '1', shared))).toEqual([
+          'acme',
+          null,
+          null,
+        ]);
+        expect(tenants(await store().getUnread('User', '1', shared))).toEqual([null, null]);
+        expect(tenants(await store().getForNotifiable('User', '1', { id: null }))).toEqual([
+          null,
+          null,
+        ]);
+        expect(await store().getForNotifiable('User', '1', shared, ['Other'])).toEqual([]);
+        expect(await store().getForNotifiable('User', '2', shared)).toEqual([]);
+      });
+
       it('markAllAsRead() leaves other tenants, and other notifiables, unread', async () => {
         if (!store().matchesTenants) return;
         await seed();

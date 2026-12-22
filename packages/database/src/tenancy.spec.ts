@@ -187,6 +187,8 @@ describe('inbox tenancy: the matching matrix', () => {
       const svc = service(store, { nullRows: 'shared' });
       await asTenant('org_1', async () => {
         expect(await svc.unreadCount(ref)).toBe(2);
+        expect(types(await svc.all(ref))).toEqual(['A', 'N']);
+        expect(types(await svc.unread(ref))).toEqual(['A', 'N']);
         const page = await svc.paginate(ref, { size: 1 });
         expect(page.meta.total).toBe(2);
         expect(page.data).toHaveLength(1);

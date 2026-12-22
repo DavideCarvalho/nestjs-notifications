@@ -148,7 +148,8 @@ feed:
 | `countUnread(notifiableType, notifiableId, tenantId?, types?)` | `Promise<number>` | Optional. Count unread rows in the database (a `COUNT`, no rows loaded). `unreadCount()` uses it when present and otherwise counts the rows `getUnread` returns. |
 
 A store that sets `matchesTenants: true` also accepts `{ id: string | null, orNull?: boolean }` as
-the `tenantId` of `markAllAsRead`, `countUnread` and `paginateForNotifiable`: the rows of `id`
+the `tenantId` of `getForNotifiable`, `getUnread`, `countUnread`, `paginateForNotifiable` and
+`markAllAsRead`: the rows of `id`
 (`null`: rows with no tenant), plus those with no tenant when `orNull` is set. Every bundled store does.
 
 `types` is absent or an empty array by default, matching every type (unchanged behavior) — it's

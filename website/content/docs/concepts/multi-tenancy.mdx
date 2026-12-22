@@ -190,7 +190,7 @@ context ignores them and scopes by the flat tenant.
 <Callout type="info">
   Every bundled store filters rows with no tenant in its query. A custom store without
   [`matchesTenants`](/docs/channels/database) can't: with `nullRows: 'shared'`, or for a request with
-  no tenant, `paginate` and `unreadCount` then load the notifiable's rows before slicing or counting,
+  no tenant, `all`, `unread`, `paginate` and `unreadCount` then load every tenant's rows of the notifiable first,
   and `markAllAsRead` loads the unread rows and marks the visible ones one by one.
 </Callout>
 

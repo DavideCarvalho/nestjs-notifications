@@ -112,8 +112,8 @@ export interface NotificationStore {
    */
   insertMany?(rows: NotificationRow[]): Promise<StoredNotification[]>;
   /**
-   * `true` when `markAllAsRead`, `countUnread` and `paginateForNotifiable` also take a
-   * {@link TenantMatch} as `tenantId`. Without it, a tenancy scope that includes rows with no tenant
+   * `true` when `getForNotifiable`, `getUnread`, `countUnread`, `paginateForNotifiable` and
+   * `markAllAsRead` also take a {@link TenantMatch} as `tenantId`. Without it, a tenancy scope that includes rows with no tenant
    * is applied in memory, over every row of the notifiable.
    */
   readonly matchesTenants?: boolean;
@@ -130,14 +130,14 @@ export interface NotificationStore {
   getForNotifiable(
     notifiableType: string,
     notifiableId: string,
-    tenantId?: string,
+    tenantId?: string | TenantMatch,
     types?: string[],
   ): Promise<StoredNotification[]>;
   /** See {@link NotificationStore.getForNotifiable} for `types` semantics. */
   getUnread(
     notifiableType: string,
     notifiableId: string,
-    tenantId?: string,
+    tenantId?: string | TenantMatch,
     types?: string[],
   ): Promise<StoredNotification[]>;
   delete(id: string): Promise<void>;

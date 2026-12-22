@@ -174,7 +174,7 @@ export class DrizzleNotificationStore implements NotificationStore {
   async getForNotifiable(
     notifiableType: string,
     notifiableId: string,
-    tenantId?: string,
+    tenantId?: string | TenantMatch,
     types?: string[],
   ): Promise<StoredNotification[]> {
     const rows = await this.db
@@ -188,7 +188,7 @@ export class DrizzleNotificationStore implements NotificationStore {
   async getUnread(
     notifiableType: string,
     notifiableId: string,
-    tenantId?: string,
+    tenantId?: string | TenantMatch,
     types?: string[],
   ): Promise<StoredNotification[]> {
     const rows = await this.db

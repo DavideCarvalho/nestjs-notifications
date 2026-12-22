@@ -195,7 +195,7 @@ export class MikroOrmNotificationStore implements NotificationStore {
   async getForNotifiable(
     notifiableType: string,
     notifiableId: string,
-    tenantId?: string,
+    tenantId?: string | TenantMatch,
     types?: string[],
   ): Promise<StoredNotification[]> {
     const rows = await this.em.fork().find(
@@ -214,7 +214,7 @@ export class MikroOrmNotificationStore implements NotificationStore {
   async getUnread(
     notifiableType: string,
     notifiableId: string,
-    tenantId?: string,
+    tenantId?: string | TenantMatch,
     types?: string[],
   ): Promise<StoredNotification[]> {
     const rows = await this.em.fork().find(

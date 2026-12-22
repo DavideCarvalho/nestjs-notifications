@@ -1,3 +1,4 @@
+import { DatabaseChannel } from '@dudousxd/nestjs-notifications-database';
 import { describe, expect, it, vi } from 'vitest';
 import type { PrismaNotificationClientLike } from './prisma-client';
 import { PrismaNotificationStore } from './prisma-notification.store';
@@ -9,6 +10,7 @@ function makeClient() {
       createdAt: new Date('2026-01-01T00:00:00Z'),
       updatedAt: new Date('2026-01-01T00:00:00Z'),
     })),
+    createMany: vi.fn(async (args: { data: any[] }) => ({ count: args.data.length })),
     update: vi.fn(async () => ({})),
     updateMany: vi.fn(async () => ({ count: 0 })),
     findMany: vi.fn(async () => [] as any[]),
@@ -62,6 +64,149 @@ describe('PrismaNotificationStore', () => {
       data: expect.objectContaining({ tenantId: 'tenant-1' }),
     });
     expect(result.tenantId).toBe('tenant-1');
+  });
+
+  describe('insertMany()', () => {
+    const at = new Date('2026-03-01T10:00:00.123Z');
+    const row = (id: string) => ({
+      id,
+      type: 'InvoicePaid',
+      notifiableType: 'User',
+      notifiableId: id,
+      data: { amount: 100 },
+      createdAt: at,
+      updatedAt: at,
+    });
+    const setup = () => {
+      const made = makeClient();
+      const store = new PrismaNotificationStore(
+        made.client as unknown as PrismaNotificationClientLike,
+      );
+      return { ...made, store };
+    };
+
+    it('writes every row in one createMany, captured columns only where given', async () => {
+      const { store, notification } = setup();
+      const stored = await store.insertMany?.([
+        { ...row('1'), tenantId: 'acme', causerType: 'Admin', causerId: '9', traceId: null },
+        row('2'),
+      ]);
+
+      expect(notification.create).not.toHaveBeenCalled();
+      // toStrictEqual: a model without the captured columns must not be sent those keys at all.
+      expect(notification.createMany.mock.calls).toStrictEqual([
+        [
+          {
+            data: [
+              {
+                ...row('1'),
+                tenantId: 'acme',
+                causerType: 'Admin',
+                causerId: '9',
+                traceId: null,
+                readAt: null,
+              },
+              { ...row('2'), tenantId: null, readAt: null },
+            ],
+          },
+        ],
+      ]);
+      expect(stored).toEqual([
+        {
+          ...row('1'),
+          tenantId: 'acme',
+          causerType: 'Admin',
+          causerId: '9',
+          traceId: null,
+          readAt: null,
+        },
+        {
+          ...row('2'),
+          tenantId: null,
+          causerType: null,
+          causerId: null,
+          traceId: null,
+          readAt: null,
+        },
+      ]);
+    });
+
+    it('rejects with the database error, without retrying or falling back', async () => {
+      const { store, notification } = setup();
+      notification.createMany.mockRejectedValueOnce(new Error('unique constraint'));
+      await expect(store.insertMany?.([row('1'), row('2')])).rejects.toThrow('unique constraint');
+      expect(notification.createMany).toHaveBeenCalledTimes(1);
+      expect(notification.create).not.toHaveBeenCalled();
+    });
+
+    it('is absent when the client has no createMany, so sends keep using save()', () => {
+      const { client } = makeClient();
+      const { createMany: _, ...notification } = client.notification;
+      const store = new PrismaNotificationStore({
+        notification,
+      } as unknown as PrismaNotificationClientLike);
+      expect(store.insertMany).toBeUndefined();
+    });
+
+    it('fails only the refused recipient of a send, and never writes a landed row again', async () => {
+      const { store, notification } = setup();
+      const rows = new Map<string, any>();
+      notification.findMany.mockImplementation((async (args: any) => {
+        const found = rows.get(args.where.id);
+        return found ? [found] : [];
+      }) as never);
+      let first = true;
+      notification.createMany.mockImplementation(async ({ data }) => {
+        if (first) {
+          // One row lands, then the statement fails.
+          first = false;
+          rows.set(data[0].id, data[0]);
+          throw new Error('batch failed');
+        }
+        if (data.some((r) => r.notifiableId === '3')) throw new Error('refused');
+        for (const r of data) rows.set(r.id, r);
+        return { count: data.length };
+      });
+      const channel = new DatabaseChannel(store);
+      const batch = {};
+      const results = await Promise.allSettled(
+        ['1', '2', '3', '4'].map((id) =>
+          channel.send(
+            { toNotifiableRef: () => ({ type: 'User', id }) },
+            { toArray: () => ({ n: id }) } as never,
+            { batch },
+          ),
+        ),
+      );
+      expect(results.map((r) => r.status)).toEqual([
+        'fulfilled',
+        'fulfilled',
+        'rejected',
+        'fulfilled',
+      ]);
+      expect([...rows.values()].map((r) => r.notifiableId)).toEqual(['1', '2', '4']);
+      // The batch, then one each for 2, 3 and 4: row 1 was found by id.
+      expect(notification.createMany).toHaveBeenCalledTimes(4);
+    });
+  });
+
+  it('reads one tenant with the rows of no tenant, or only those, in the query', async () => {
+    const { client, notification } = makeClient();
+    const store = new PrismaNotificationStore(client as unknown as PrismaNotificationClientLike);
+    const base = { notifiableType: 'User', notifiableId: '42' };
+
+    await store.getForNotifiable('User', '42', { id: 'acme', orNull: true });
+    await store.getUnread('User', '42', { id: null });
+
+    expect(notification.findMany.mock.calls).toEqual([
+      [
+        {
+          where: { ...base, OR: [{ tenantId: 'acme' }, { tenantId: null }] },
+          orderBy: { createdAt: 'desc' },
+        },
+      ],
+      [{ where: { ...base, tenantId: null, readAt: null }, orderBy: { createdAt: 'desc' } }],
+    ]);
   });
 
   it('getUnread() adds the tenant filter when a tenantId is given', async () => {

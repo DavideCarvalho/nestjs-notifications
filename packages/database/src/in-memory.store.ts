@@ -81,7 +81,7 @@ export class InMemoryStore implements NotificationStore {
   async getUnread(
     notifiableType: string,
     notifiableId: string,
-    tenantId?: string,
+    tenantId?: string | TenantMatch,
     types?: string[],
   ): Promise<StoredNotification[]> {
     return (await this.getForNotifiable(notifiableType, notifiableId, tenantId, types)).filter(

@@ -26,6 +26,7 @@ model Notification {
   updatedAt      DateTime  @updatedAt
 
   @@index([notifiableType, notifiableId, createdAt])
+  @@index([notifiableType, notifiableId, readAt])
   @@schema("notif_lib")
 }
 

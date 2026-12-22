@@ -5,7 +5,12 @@ import {
   notifiableRef,
 } from '@dudousxd/nestjs-notifications-core';
 import { Inject, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
-import type { NotificationOwnerRef, NotificationStore, StoredNotification } from './interfaces';
+import type {
+  NotificationOwnerRef,
+  NotificationStore,
+  StoredNotification,
+  TenantMatch,
+} from './interfaces';
 import { type OffsetPage, type OffsetPageMeta, offsetPage } from './list-api';
 import { READ_SYNC_PUBLISHER, type ReadSyncPublisher } from './read-sync';
 import { type InboxScope, inboxScope, readTenancy, type TenancyOption } from './tenancy';
@@ -123,6 +128,11 @@ export class NotificationsQueryService implements ScopedNotificationsQuery {
   /** Whether the store can apply the scope in its query, so nothing is filtered in memory. */
   private pushable(scope: InboxScope): boolean {
     return !scope.visible || this.store.matchesTenants === true;
+  }
+
+  /** The `tenantId` to read with: a {@link TenantMatch} only for a store that takes one. */
+  private tenantOf(scope: InboxScope): string | TenantMatch | undefined {
+    return this.store.matchesTenants === true ? (scope.match ?? scope.tenant) : scope.tenant;
   }
 
   all(
@@ -325,7 +335,7 @@ export class NotificationsQueryService implements ScopedNotificationsQuery {
     const scope = this.scopeOf(explicitTenant);
     const ref = this.refOf(target);
     return keep(
-      await this.store.getForNotifiable(ref.type, String(ref.id), scope.tenant, types),
+      await this.store.getForNotifiable(ref.type, String(ref.id), this.tenantOf(scope), types),
       scope,
     );
   }
@@ -337,7 +347,10 @@ export class NotificationsQueryService implements ScopedNotificationsQuery {
   ): Promise<StoredNotification[]> {
     const scope = this.scopeOf(explicitTenant);
     const ref = this.refOf(target);
-    return keep(await this.store.getUnread(ref.type, String(ref.id), scope.tenant, types), scope);
+    return keep(
+      await this.store.getUnread(ref.type, String(ref.id), this.tenantOf(scope), types),
+      scope,
+    );
   }
 
   private async paginateScoped(
