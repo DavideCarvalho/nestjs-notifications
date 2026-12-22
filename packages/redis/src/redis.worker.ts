@@ -18,6 +18,18 @@ import {
 } from './options';
 import { REDIS_DISPATCHER_OPTIONS } from './tokens';
 
+/** Due jobs moved per script call, so a large backlog never blocks Redis for long. */
+const PROMOTE_CHUNK = 200;
+
+/** Moves up to ARGV[2] members of KEYS[1] due at ARGV[1] onto KEYS[2]; returns how many. */
+const PROMOTE_SCRIPT = `
+local due = redis.call('ZRANGEBYSCORE', KEYS[1], 0, ARGV[1], 'LIMIT', 0, ARGV[2])
+if #due > 0 then
+  redis.call('LPUSH', KEYS[2], unpack(due))
+  redis.call('ZREM', KEYS[1], unpack(due))
+end
+return #due`;
+
 /** A consumed payload, with the worker's own retry bookkeeping (not part of the wire job). */
 interface WorkerEnvelope extends NotificationJob {
   /** Number of delivery attempts already made (0 on first consume). */
@@ -34,7 +46,7 @@ interface WorkerEnvelope extends NotificationJob {
  *   `maxAttempts`, then the job is pushed to the dead-letter list (previously such jobs were
  *   silently dropped).
  * - **poll**: every `pollIntervalMs`, promote due jobs from the scheduled sorted-set onto the
- *   ready list (`ZRANGEBYSCORE 0 now` → `LPUSH` + `ZREM`), making delays durable across restarts.
+ *   ready list (one atomic script), making delays durable across restarts.
  */
 @Injectable()
 export class RedisNotificationWorker implements OnModuleInit, OnModuleDestroy {
@@ -47,6 +59,8 @@ export class RedisNotificationWorker implements OnModuleInit, OnModuleDestroy {
   private connection?: Redis;
   private pollConnection?: Redis;
   private stopped = false;
+  /** Whether the server runs scripts; turned off by the first refusal. */
+  private scripts = true;
   private loop?: Promise<void>;
   private pollLoop?: Promise<void>;
   private pollTimer?: ReturnType<typeof setTimeout>;
@@ -131,12 +145,35 @@ export class RedisNotificationWorker implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * Move every scheduled job whose fire time has passed onto the ready list. Each due payload is
-   * `LPUSH`ed then `ZREM`oved; ZREM removing 0 means another worker already claimed it, so we
-   * skip the duplicate push by removing first via a small claim. To keep this dependency-free we
-   * use the read-then-remove approach guarded by ZREM's return value.
+   * Move every scheduled job whose fire time has passed onto the ready list, earliest first, in
+   * batches of {@link PROMOTE_CHUNK}. The move is one script, so a job is always in exactly one of
+   * the two keys: a worker that dies here loses nothing, and two pollers can't both take a job.
+   *
+   * Where scripts aren't available (an ACL without `EVAL`), each job is claimed with `ZREM`, whose
+   * return value says who got it, and then pushed.
    */
   async promoteDue(connection: Redis, now: number = Date.now()): Promise<void> {
+    if (this.scripts && typeof connection.eval === 'function') {
+      try {
+        let moved: number;
+        do {
+          moved = Number(
+            await connection.eval(
+              PROMOTE_SCRIPT,
+              2,
+              this.scheduledKey,
+              this.key,
+              now,
+              PROMOTE_CHUNK,
+            ),
+          );
+        } while (moved === PROMOTE_CHUNK && !this.stopped);
+        return;
+      } catch (error) {
+        if (!/NOPERM|unknown command|CROSSSLOT/i.test(describe(error))) throw error;
+        this.scripts = false;
+      }
+    }
     const due = await connection.zrangebyscore(this.scheduledKey, 0, now);
     for (const payload of due) {
       // Claim the job: only the worker whose ZREM removed it (returned 1) promotes it, so a

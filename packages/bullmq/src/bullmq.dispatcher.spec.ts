@@ -105,4 +105,19 @@ describe('BullmqNotificationDispatcher', () => {
       backoff: { type: 'exponential', delay: 1000 },
     });
   });
+
+  it('dispatchMany() still enqueues the others when a job or a chunk fails, then throws', async () => {
+    const { queue, serializer, dispatcher } = makeDeps();
+    vi.mocked(serializer.serialize).mockImplementationOnce(() => {
+      throw new Error('cannot serialize');
+    });
+    vi.mocked(queue.addBulk).mockRejectedValueOnce(new Error('timeout'));
+    await expect(dispatcher.dispatchMany(Array.from({ length: 1101 }, () => job))).rejects.toThrow(
+      'cannot serialize',
+    );
+    // 1,100 left in three chunks; the failed one is not repeated.
+    expect(vi.mocked(queue.addBulk).mock.calls.map(([bulk]) => bulk.length)).toEqual([
+      500, 500, 100,
+    ]);
+  });
 });

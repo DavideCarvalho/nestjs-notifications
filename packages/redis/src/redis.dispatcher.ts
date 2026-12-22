@@ -5,6 +5,9 @@ import type { Redis } from 'ioredis';
 import { DEFAULT_KEY, DEFAULT_SCHEDULED_KEY, type RedisDispatcherOptions } from './options';
 import { REDIS_CLIENT, REDIS_DISPATCHER_OPTIONS } from './tokens';
 
+/** Jobs per Redis command, so one huge send doesn't become a single giant command. */
+const BULK_CHUNK = 500;
+
 /**
  * Pushes serialized notification jobs onto a Redis list. A dedicated worker process running
  * {@link RedisNotificationWorker} pops and delivers them — no BullMQ involved.
@@ -38,5 +41,42 @@ export class RedisNotificationDispatcher implements DispatchDriver {
       return;
     }
     await this.client.lpush(this.key, payload);
+  }
+
+  /**
+   * Enqueue a whole send with one `LPUSH` (or `ZADD`, for delayed jobs) per {@link BULK_CHUNK} jobs,
+   * in order. Like one `dispatch()` per job, a job that can't be serialized or a command Redis
+   * refuses doesn't keep the others from the queue; the first error is thrown at the end. Nothing is
+   * pushed twice: a command whose reply was lost is reported, not repeated.
+   */
+  async dispatchMany(jobs: NotificationJob[]): Promise<void> {
+    let failure: { error: unknown } | undefined;
+    const ready: string[] = [];
+    const scheduled: (number | string)[] = [];
+    for (const job of jobs) {
+      try {
+        const payload = JSON.stringify(this.serializer.serialize(job));
+        if (job.delay && job.delay > 0) scheduled.push(Date.now() + job.delay, payload);
+        else ready.push(payload);
+      } catch (error) {
+        failure ??= { error };
+      }
+    }
+    const run = async (command: () => Promise<unknown>): Promise<void> => {
+      try {
+        await command();
+      } catch (error) {
+        failure ??= { error };
+      }
+    };
+    for (let start = 0; start < ready.length; start += BULK_CHUNK) {
+      await run(() => this.client.lpush(this.key, ...ready.slice(start, start + BULK_CHUNK)));
+    }
+    // Two arguments per job: its score and its payload.
+    for (let start = 0; start < scheduled.length; start += BULK_CHUNK * 2) {
+      const members = scheduled.slice(start, start + BULK_CHUNK * 2);
+      await run(() => this.client.zadd(this.scheduledKey, ...members));
+    }
+    if (failure) throw (failure as { error: unknown }).error;
   }
 }

@@ -43,15 +43,26 @@ export class BullmqNotificationDispatcher implements DispatchDriver {
 
   /** Enqueue a whole send with `addBulk`: one Redis round trip per {@link BULK_CHUNK} jobs. */
   async dispatchMany(jobs: NotificationJob[]): Promise<void> {
-    for (let start = 0; start < jobs.length; start += BULK_CHUNK) {
-      await this.queue.addBulk(
-        jobs.slice(start, start + BULK_CHUNK).map((job) => ({
-          name: SEND_JOB,
-          data: this.serializer.serialize(job),
-          opts: this.jobOptions(job),
-        })),
-      );
+    // Like one `dispatch()` per job: a job that can't be serialized, or a chunk Redis refuses,
+    // doesn't keep the others from the queue. The first error is thrown at the end.
+    let failure: { error: unknown } | undefined;
+    const bulk: { name: string; data: unknown; opts: JobsOptions }[] = [];
+    for (const job of jobs) {
+      try {
+        const data = this.serializer.serialize(job);
+        bulk.push({ name: SEND_JOB, data, opts: this.jobOptions(job) });
+      } catch (error) {
+        failure ??= { error };
+      }
     }
+    for (let start = 0; start < bulk.length; start += BULK_CHUNK) {
+      try {
+        await this.queue.addBulk(bulk.slice(start, start + BULK_CHUNK));
+      } catch (error) {
+        failure ??= { error };
+      }
+    }
+    if (failure) throw failure.error;
   }
 
   private jobOptions(job: NotificationJob): JobsOptions {
