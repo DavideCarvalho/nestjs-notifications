@@ -110,7 +110,7 @@ export interface NotificationStore {
    * write its rows in batches instead of one `save()` each. Must not retry on its own: the caller
    * knows the ids and checks what landed.
    */
-  insertMany?(rows: NotificationRow[]): Promise<StoredNotification[]>;
+  insertMany?: ((rows: NotificationRow[]) => Promise<StoredNotification[]>) | undefined;
   /**
    * `true` when `getForNotifiable`, `getUnread`, `countUnread`, `paginateForNotifiable` and
    * `markAllAsRead` also take a {@link TenantMatch} as `tenantId`. Without it, a tenancy scope that includes rows with no tenant

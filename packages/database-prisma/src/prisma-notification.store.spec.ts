@@ -148,6 +148,43 @@ describe('PrismaNotificationStore', () => {
       expect(store.insertMany).toBeUndefined();
     });
 
+    it.each(['a method', 'a class field'])(
+      'leaves every row of a send to a save() a subclass has as %s',
+      async (kind) => {
+        const { client, notification } = makeClient();
+        const saved: string[] = [];
+        class Encrypting extends PrismaNotificationStore {
+          override async save(input: Parameters<PrismaNotificationStore['save']>[0]) {
+            saved.push(input.notifiableId);
+            return super.save(input);
+          }
+        }
+        const typed = client as unknown as PrismaNotificationClientLike;
+        const store = new (kind === 'a method' ? Encrypting : PrismaNotificationStore)(typed);
+        if (kind === 'a class field') {
+          // What a class field does: an own property, set after the base constructor has run.
+          const base = store.save.bind(store);
+          store.save = async (input) => {
+            saved.push(input.notifiableId);
+            return base(input);
+          };
+        }
+        const channel = new DatabaseChannel(store);
+        const batch = {};
+        await Promise.all(
+          ['1', '2', '3'].map((id) =>
+            channel.send(
+              { toNotifiableRef: () => ({ type: 'User', id }) },
+              { toArray: () => ({ n: id }) } as never,
+              { batch },
+            ),
+          ),
+        );
+        expect(saved.sort()).toEqual(['1', '2', '3']);
+        expect(notification.createMany).not.toHaveBeenCalled();
+      },
+    );
+
     it('fails only the refused recipient of a send, and never writes a landed row again', async () => {
       const { store, notification } = setup();
       const rows = new Map<string, any>();

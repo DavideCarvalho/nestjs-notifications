@@ -20,7 +20,9 @@ function definedAt(store: object, member: string): number {
   return depth;
 }
 
-type BatchStore = NotificationStore & Required<Pick<NotificationStore, 'insertMany' | 'findById'>>;
+type BatchStore = NotificationStore & {
+  [K in 'insertMany' | 'findById']-?: NonNullable<NotificationStore[K]>;
+};
 
 interface Pending {
   input: NewStoredNotification;

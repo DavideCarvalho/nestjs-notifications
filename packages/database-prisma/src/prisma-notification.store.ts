@@ -78,19 +78,19 @@ function capturedColumns(input: {
 export class PrismaNotificationStore implements NotificationStore {
   /** Off in a subclass, whose overrides may only know a plain `tenantId`; set it there to opt in. */
   readonly matchesTenants: boolean = this.constructor === PrismaNotificationStore;
-  /** Absent when the client's delegate has no `createMany`, or a subclass has its own `save`. */
-  readonly insertMany?: (rows: NotificationRow[]) => Promise<StoredNotification[]>;
 
   constructor(
     @Inject(PRISMA_CLIENT)
     private readonly client: PrismaNotificationClientLike,
-  ) {
-    if (
-      typeof client.notification?.createMany === 'function' &&
-      this.save === PrismaNotificationStore.prototype.save
-    ) {
-      this.insertMany = (rows) => this.createMany(rows);
-    }
+  ) {}
+
+  /**
+   * Absent when the client's delegate has no `createMany`. On the prototype, next to `save`: that is
+   * how a send tells that a subclass or an instance has a `save` of its own, and uses that instead.
+   */
+  get insertMany(): ((rows: NotificationRow[]) => Promise<StoredNotification[]>) | undefined {
+    if (typeof this.client.notification?.createMany !== 'function') return undefined;
+    return (rows) => this.createMany(rows);
   }
 
   private async createMany(rows: NotificationRow[]): Promise<StoredNotification[]> {
