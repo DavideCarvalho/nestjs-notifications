@@ -102,7 +102,8 @@ describe('RedisNotificationDispatcher', () => {
       );
       const pushed = () =>
         lpush.mock.calls.flatMap(([, ...rest]) => rest.map((p) => JSON.parse(p).n));
-      return { lpush, zadd, dispatcher, pushed };
+      const serialized = () => vi.mocked(serializer.serialize).mock.calls.length;
+      return { lpush, zadd, dispatcher, pushed, serialized };
     };
 
     it('pushes every job in order with one command per 500, delayed ones apart', async () => {
@@ -117,6 +118,17 @@ describe('RedisNotificationDispatcher', () => {
         expect.any(Number),
         '{"n":"3"}',
       );
+    });
+
+    it('serializes a chunk only once the previous one is sent', async () => {
+      const { lpush, zadd, dispatcher, serialized } = setup();
+      const atCommand: number[] = [];
+      for (const command of [lpush, zadd]) {
+        command.mockImplementation(async () => atCommand.push(serialized()));
+      }
+      await dispatcher.dispatchMany(jobs(1200));
+      await dispatcher.dispatchMany(jobs(600, () => ({ delay: 5000 })));
+      expect(atCommand).toEqual([500, 1000, 1200, 1700, 1800]);
     });
 
     it('still pushes the others when one job cannot be serialized or one command fails', async () => {

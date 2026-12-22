@@ -46,7 +46,17 @@ export class BullmqNotificationDispatcher implements DispatchDriver {
     // Like one `dispatch()` per job: a job that can't be serialized, or a chunk Redis refuses,
     // doesn't keep the others from the queue. The first error is thrown at the end.
     let failure: { error: unknown } | undefined;
-    const bulk: { name: string; data: unknown; opts: JobsOptions }[] = [];
+    let bulk: { name: string; data: unknown; opts: JobsOptions }[] = [];
+    // One chunk of payloads is held at a time.
+    const flush = async (): Promise<void> => {
+      const chunk = bulk;
+      bulk = [];
+      try {
+        await this.queue.addBulk(chunk);
+      } catch (error) {
+        failure ??= { error };
+      }
+    };
     for (const job of jobs) {
       try {
         const data = this.serializer.serialize(job);
@@ -54,15 +64,10 @@ export class BullmqNotificationDispatcher implements DispatchDriver {
       } catch (error) {
         failure ??= { error };
       }
+      if (bulk.length === BULK_CHUNK) await flush();
     }
-    for (let start = 0; start < bulk.length; start += BULK_CHUNK) {
-      try {
-        await this.queue.addBulk(bulk.slice(start, start + BULK_CHUNK));
-      } catch (error) {
-        failure ??= { error };
-      }
-    }
-    if (failure) throw failure.error;
+    if (bulk.length > 0) await flush();
+    if (failure) throw (failure as { error: unknown }).error;
   }
 
   private jobOptions(job: NotificationJob): JobsOptions {

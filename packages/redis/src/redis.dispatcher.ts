@@ -45,14 +45,31 @@ export class RedisNotificationDispatcher implements DispatchDriver {
 
   /**
    * Enqueue a whole send with one `LPUSH` (or `ZADD`, for delayed jobs) per {@link BULK_CHUNK} jobs,
-   * in order. Like one `dispatch()` per job, a job that can't be serialized or a command Redis
+   * in order, holding one chunk of payloads at a time. Like one `dispatch()` per job, a job that can't be serialized or a command Redis
    * refuses doesn't keep the others from the queue; the first error is thrown at the end. Nothing is
    * pushed twice: a command whose reply was lost is reported, not repeated.
    */
   async dispatchMany(jobs: NotificationJob[]): Promise<void> {
     let failure: { error: unknown } | undefined;
-    const ready: string[] = [];
-    const scheduled: (number | string)[] = [];
+    let ready: string[] = [];
+    let scheduled: (number | string)[] = [];
+    const attempt = async (command: () => unknown): Promise<void> => {
+      try {
+        await command();
+      } catch (error) {
+        failure ??= { error };
+      }
+    };
+    const flushReady = async (): Promise<void> => {
+      const payloads = ready;
+      ready = [];
+      await attempt(() => this.client.lpush(this.key, ...payloads));
+    };
+    const flushScheduled = async (): Promise<void> => {
+      const members = scheduled;
+      scheduled = [];
+      await attempt(() => this.client.zadd(this.scheduledKey, ...members));
+    };
     for (const job of jobs) {
       try {
         const payload = JSON.stringify(this.serializer.serialize(job));
@@ -61,22 +78,12 @@ export class RedisNotificationDispatcher implements DispatchDriver {
       } catch (error) {
         failure ??= { error };
       }
+      if (ready.length === BULK_CHUNK) await flushReady();
+      // Two arguments per job: its score and its payload.
+      if (scheduled.length === BULK_CHUNK * 2) await flushScheduled();
     }
-    const run = async (command: () => Promise<unknown>): Promise<void> => {
-      try {
-        await command();
-      } catch (error) {
-        failure ??= { error };
-      }
-    };
-    for (let start = 0; start < ready.length; start += BULK_CHUNK) {
-      await run(() => this.client.lpush(this.key, ...ready.slice(start, start + BULK_CHUNK)));
-    }
-    // Two arguments per job: its score and its payload.
-    for (let start = 0; start < scheduled.length; start += BULK_CHUNK * 2) {
-      const members = scheduled.slice(start, start + BULK_CHUNK * 2);
-      await run(() => this.client.zadd(this.scheduledKey, ...members));
-    }
+    if (ready.length > 0) await flushReady();
+    if (scheduled.length > 0) await flushScheduled();
     if (failure) throw (failure as { error: unknown }).error;
   }
 }
