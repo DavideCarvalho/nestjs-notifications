@@ -64,6 +64,33 @@ describe('RedisSseBackplane', () => {
     };
   }
 
+  it('decodes only the messages somebody on this node listens to', () => {
+    const publisher = fakeClient();
+    const subscriber = fakeClient();
+    const bp = new RedisSseBackplane({ publisher, subscriber, channel: 'ch' });
+    const handler = vi.fn();
+    const mine = 'acme:"quoted\\ é';
+    bp.subscribe(handler, (key) => key === mine);
+    const parse = vi.spyOn(JSON, 'parse');
+    try {
+      bp.publish('acme:someone-else', { data: { big: 'payload' } });
+      subscriber.emit('ch', publisher.published[0]?.[1] ?? '');
+      expect(handler).not.toHaveBeenCalled();
+      expect(parse.mock.calls.map(([raw]) => raw)).toEqual(['"acme:someone-else"']);
+    } finally {
+      parse.mockRestore();
+    }
+    bp.publish(mine, { data: 1 });
+    subscriber.emit('ch', publisher.published[1]?.[1] ?? '');
+    // Another writer's field order, and garbage: decoded in full, or ignored, as before.
+    subscriber.emit('ch', JSON.stringify({ message: { data: 2 }, key: 'x' }));
+    subscriber.emit('ch', '{"key":"unterminated');
+    expect(handler.mock.calls).toEqual([
+      [mine, { data: 1 }],
+      ['x', { data: 2 }],
+    ]);
+  });
+
   it('publishes JSON {key, message} on the channel', () => {
     const publisher = fakeClient();
     const subscriber = fakeClient();

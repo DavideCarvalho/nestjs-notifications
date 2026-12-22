@@ -26,6 +26,18 @@ export interface RedisSseBackplaneOptions {
   channel?: string;
 }
 
+/**
+ * The `key` of a published message without parsing the rest of it: {@link RedisSseBackplane.publish}
+ * always writes it first. `undefined` when `raw` doesn't start that way.
+ */
+function leadingKey(raw: string): string | undefined {
+  const start = '{"key":';
+  if (!raw.startsWith(`${start}"`)) return undefined;
+  let end = start.length + 1;
+  while (end < raw.length && raw[end] !== '"') end += raw[end] === '\\' ? 2 : 1;
+  return JSON.parse(raw.slice(start.length, end + 1)) as string;
+}
+
 const DEFAULT_CHANNEL = 'nestjs-notifications:sse';
 
 /**
@@ -62,11 +74,20 @@ export class RedisSseBackplane implements SseBackplane {
     this.publisher.publish(this.channel, JSON.stringify({ key, message }));
   }
 
-  subscribe(handler: (key: string, message: SseBackplaneMessage) => void): void {
+  subscribe(
+    handler: (key: string, message: SseBackplaneMessage) => void,
+    wants?: (key: string) => boolean,
+  ): void {
     this.subscriber.subscribe(this.channel);
     this.subscriber.on('message', (channel, raw) => {
       if (channel !== this.channel) return;
       try {
+        // Every node gets every message, and most are for users connected elsewhere: read the key
+        // alone first, and parse the payload only when someone here listens to it.
+        if (wants) {
+          const key = leadingKey(raw);
+          if (key !== undefined && !wants(key)) return;
+        }
         const parsed = JSON.parse(raw) as { key: string; message: SseBackplaneMessage };
         handler(parsed.key, parsed.message);
       } catch {
