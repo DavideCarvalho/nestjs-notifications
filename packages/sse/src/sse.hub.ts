@@ -35,10 +35,7 @@ export class SseHub implements OnModuleInit, OnModuleDestroy {
   async onModuleInit(): Promise<void> {
     // Inbound messages from other nodes are delivered to this node's local subscribers.
     if (this.backplane) {
-      await this.backplane.subscribe(
-        (key, message) => this.deliverLocal(key, message),
-        (key) => this.subjects.has(key),
-      );
+      await this.backplane.subscribe((key, message) => this.deliverLocal(key, message));
     }
   }
 
@@ -61,6 +58,7 @@ export class SseHub implements OnModuleInit, OnModuleDestroy {
         if (next <= 0) {
           this.refcounts.delete(key);
           this.subjects.delete(key);
+          void this.backplane?.unlisten(key);
           subject.complete();
         } else {
           this.refcounts.set(key, next);
@@ -96,6 +94,7 @@ export class SseHub implements OnModuleInit, OnModuleDestroy {
     if (!subject) {
       subject = new Subject<MessageEvent>();
       this.subjects.set(key, subject);
+      void this.backplane?.listen(key);
     }
     return subject;
   }

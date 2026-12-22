@@ -17,6 +17,13 @@ class LoopbackBackplane implements SseBackplane {
   subscribe(handler: (key: string, message: SseBackplaneMessage) => void): void {
     this.handler = handler;
   }
+  readonly calls: string[] = [];
+  listen(key: string): void {
+    this.calls.push(`listen ${key}`);
+  }
+  unlisten(key: string): void {
+    this.calls.push(`unlisten ${key}`);
+  }
 }
 
 describe('SseHub with a backplane', () => {
@@ -34,6 +41,24 @@ describe('SseHub with a backplane', () => {
     expect(event).toEqual({ data: { hello: 'world' }, type: 'notification' });
   });
 
+  it('listens to a key only while somebody here streams it', async () => {
+    const backplane = new LoopbackBackplane();
+    const hub = new SseHub(backplane);
+    await hub.onModuleInit();
+    const first = hub.stream('user.1').subscribe();
+    const second = hub.stream('user.1').subscribe();
+    first.unsubscribe();
+    expect(backplane.calls).toEqual(['listen user.1']);
+    second.unsubscribe();
+    hub.stream('user.1').subscribe().unsubscribe();
+    expect(backplane.calls).toEqual([
+      'listen user.1',
+      'unlisten user.1',
+      'listen user.1',
+      'unlisten user.1',
+    ]);
+  });
+
   it('closes the backplane on module destroy', async () => {
     const backplane = new LoopbackBackplane() as LoopbackBackplane & { close: () => void };
     backplane.close = vi.fn();
@@ -47,6 +72,7 @@ describe('RedisSseBackplane', () => {
   function fakeClient(): RedisPubSubClient & {
     emit: (channel: string, raw: string) => void;
     published: Array<[string, string]>;
+    channels: string[];
   } {
     let listener: ((channel: string, message: string) => void) | undefined;
     return {
@@ -54,7 +80,13 @@ describe('RedisSseBackplane', () => {
       publish(channel, message) {
         this.published.push([channel, message]);
       },
-      subscribe() {},
+      channels: [],
+      subscribe(channel) {
+        this.channels.push(channel);
+      },
+      unsubscribe(channel) {
+        this.channels = this.channels.filter((c) => c !== channel);
+      },
       on(_event, cb) {
         listener = cb;
       },
@@ -64,59 +96,32 @@ describe('RedisSseBackplane', () => {
     };
   }
 
-  it('decodes only the messages somebody on this node listens to', () => {
+  it('publishes on the channel of the key, and hears only the keys it listens to', () => {
     const publisher = fakeClient();
     const subscriber = fakeClient();
     const bp = new RedisSseBackplane({ publisher, subscriber, channel: 'ch' });
-    const handler = vi.fn();
-    const mine = 'acme:"quoted\\ é';
-    bp.subscribe(handler, (key) => key === mine);
-    const parse = vi.spyOn(JSON, 'parse');
-    try {
-      bp.publish('acme:someone-else', { data: { big: 'payload' } });
-      subscriber.emit('ch', publisher.published[0]?.[1] ?? '');
-      expect(handler).not.toHaveBeenCalled();
-      expect(parse.mock.calls.map(([raw]) => raw)).toEqual(['"acme:someone-else"']);
-    } finally {
-      parse.mockRestore();
-    }
-    bp.publish(mine, { data: 1 });
-    subscriber.emit('ch', publisher.published[1]?.[1] ?? '');
-    // Another writer's field order, and garbage: decoded in full, or ignored, as before.
-    subscriber.emit('ch', JSON.stringify({ message: { data: 2 }, key: 'x' }));
-    subscriber.emit('ch', '{"key":"unterminated');
-    expect(handler.mock.calls).toEqual([
-      [mine, { data: 1 }],
-      ['x', { data: 2 }],
-    ]);
-  });
-
-  it('publishes JSON {key, message} on the channel', () => {
-    const publisher = fakeClient();
-    const subscriber = fakeClient();
-    const bp = new RedisSseBackplane({ publisher, subscriber, channel: 'ch' });
-
-    bp.publish('user.1', { data: { x: 1 }, event: 'notification' });
-
-    expect(publisher.published[0]?.[0]).toBe('ch');
-    expect(JSON.parse(publisher.published[0]?.[1] ?? '{}')).toEqual({
-      key: 'user.1',
-      message: { data: { x: 1 }, event: 'notification' },
-    });
-  });
-
-  it('parses inbound messages on the channel and forwards to the handler', () => {
-    const publisher = fakeClient();
-    const subscriber = fakeClient();
-    const bp = new RedisSseBackplane({ publisher, subscriber, channel: 'ch' });
-
     const handler = vi.fn();
     bp.subscribe(handler);
-    subscriber.emit('ch', JSON.stringify({ key: 'user.9', message: { data: { y: 2 } } }));
-    subscriber.emit('other', JSON.stringify({ key: 'nope', message: { data: {} } }));
+    expect(subscriber.channels).toEqual([]);
+    bp.listen('acme:9');
+    bp.listen('user.1');
+    bp.unlisten('user.1');
+    expect(subscriber.channels).toEqual(['ch:acme:9']);
 
-    expect(handler).toHaveBeenCalledTimes(1);
-    expect(handler).toHaveBeenCalledWith('user.9', { data: { y: 2 } });
+    bp.publish('acme:9', { data: { y: 2 }, event: 'notification' });
+    expect(publisher.published).toEqual([['ch:acme:9', '{"data":{"y":2},"event":"notification"}']]);
+    subscriber.emit('ch:acme:9', publisher.published[0]?.[1] ?? '');
+    subscriber.emit('other:acme:9', '{"data":1}');
+    subscriber.emit('ch:acme:9', 'garbage{');
+    expect(handler.mock.calls).toEqual([['acme:9', { data: { y: 2 }, event: 'notification' }]]);
+  });
+
+  it('survives a refused subscription', async () => {
+    const subscriber = fakeClient();
+    subscriber.subscribe = () => Promise.reject(new Error('closed'));
+    const bp = new RedisSseBackplane({ publisher: fakeClient(), subscriber });
+    bp.listen('a');
+    await new Promise((resolve) => setTimeout(resolve, 1));
   });
 });
 
@@ -136,6 +141,7 @@ describe('redisSseBackplane factory', () => {
       subscribe(channel) {
         this.subscribedChannels.push(channel);
       },
+      unsubscribe() {},
       on(_event, cb) {
         listener = cb;
       },
@@ -171,10 +177,11 @@ describe('redisSseBackplane factory', () => {
 
     const handler = vi.fn();
     bp.subscribe(handler);
-    expect(subscriberClient.subscribedChannels).toEqual(['ch']);
+    bp.listen('user.1');
+    expect(subscriberClient.subscribedChannels).toEqual(['ch:user.1']);
     expect(publisherClient.subscribedChannels).toEqual([]);
 
-    subscriberClient.emit('ch', JSON.stringify({ key: 'user.1', message: { data: { x: 1 } } }));
+    subscriberClient.emit('ch:user.1', JSON.stringify({ data: { x: 1 } }));
     expect(handler).toHaveBeenCalledWith('user.1', { data: { x: 1 } });
   });
 });

@@ -13,6 +13,7 @@ export interface RedisPubSubClient {
   // backplane only ever calls `subscribe(channel)`, so the single-channel signature is enough and
   // lets a raw `ioredis` instance satisfy this interface with no cast.
   subscribe(channel: string): unknown;
+  unsubscribe(channel: string): unknown;
   on(event: 'message', listener: (channel: string, message: string) => void): unknown;
   quit?(): unknown;
 }
@@ -22,28 +23,16 @@ export interface RedisSseBackplaneOptions {
   publisher: RedisPubSubClient;
   /** Client used to subscribe (enters subscribe mode). Must be a different connection. */
   subscriber: RedisPubSubClient;
-  /** Pub/sub channel. Default `nestjs-notifications:sse`. */
+  /** Prefix of the pub/sub channels, one per stream key. Default `nestjs-notifications:sse`. */
   channel?: string;
-}
-
-/**
- * The `key` of a published message without parsing the rest of it: {@link RedisSseBackplane.publish}
- * always writes it first. `undefined` when `raw` doesn't start that way.
- */
-function leadingKey(raw: string): string | undefined {
-  const start = '{"key":';
-  if (!raw.startsWith(`${start}"`)) return undefined;
-  let end = start.length + 1;
-  while (end < raw.length && raw[end] !== '"') end += raw[end] === '\\' ? 2 : 1;
-  return JSON.parse(raw.slice(start.length, end + 1)) as string;
 }
 
 const DEFAULT_CHANNEL = 'nestjs-notifications:sse';
 
 /**
- * A Redis pub/sub {@link SseBackplane}. Every publish fans out over one Redis channel to all nodes,
- * so SSE connections on any pod receive notifications written on any other pod. Mirrors the common
- * "writer pod / API pod" split.
+ * A Redis pub/sub {@link SseBackplane} with one channel per stream key (`<prefix>:<key>`). A node
+ * subscribes only to the keys of its own connections, so a message travels to the nodes holding the
+ * recipient's streams and to no other. Mirrors the common "writer pod / API pod" split.
  *
  * ```ts
  * import Redis from 'ioredis';
@@ -52,12 +41,8 @@ const DEFAULT_CHANNEL = 'nestjs-notifications:sse';
  * });
  * ```
  *
- * `subscribe()` is called once, at construction of whoever owns this backplane (see
- * {@link import('./sse.hub').SseHub.onModuleInit}) — with `ioredis` that's enough for the lifetime
- * of the connection: `ioredis` auto-resubscribes its subscribed channels after a reconnect, so this
- * one-shot subscription survives connection drops. A structurally-compatible client without that
- * behavior (a hand-rolled `RedisPubSubClient`, or another library) needs its own reconnect/re-subscribe
- * handling — this class does not re-issue `subscribe()` itself.
+ * `ioredis` subscribes again to its channels after a reconnect. A structurally-compatible client
+ * without that behavior needs its own reconnect handling.
  */
 export class RedisSseBackplane implements SseBackplane {
   private readonly publisher: RedisPubSubClient;
@@ -71,29 +56,37 @@ export class RedisSseBackplane implements SseBackplane {
   }
 
   publish(key: string, message: SseBackplaneMessage): void {
-    this.publisher.publish(this.channel, JSON.stringify({ key, message }));
+    this.publisher.publish(`${this.channel}:${key}`, JSON.stringify(message));
   }
 
-  subscribe(
-    handler: (key: string, message: SseBackplaneMessage) => void,
-    wants?: (key: string) => boolean,
-  ): void {
-    this.subscriber.subscribe(this.channel);
+  subscribe(handler: (key: string, message: SseBackplaneMessage) => void): void {
+    const prefix = `${this.channel}:`;
     this.subscriber.on('message', (channel, raw) => {
-      if (channel !== this.channel) return;
+      if (!channel.startsWith(prefix)) return;
+      let message: SseBackplaneMessage;
       try {
-        // Every node gets every message, and most are for users connected elsewhere: read the key
-        // alone first, and parse the payload only when someone here listens to it.
-        if (wants) {
-          const key = leadingKey(raw);
-          if (key !== undefined && !wants(key)) return;
-        }
-        const parsed = JSON.parse(raw) as { key: string; message: SseBackplaneMessage };
-        handler(parsed.key, parsed.message);
+        message = JSON.parse(raw) as SseBackplaneMessage;
       } catch {
         // Ignore malformed payloads — never let a bad message tear down the subscription.
+        return;
       }
+      handler(channel.slice(prefix.length), message);
     });
+  }
+
+  // One connection runs these in the order they are issued, so a stream that closes and reopens
+  // ends up subscribed.
+  listen(key: string): void {
+    this.run(() => this.subscriber.subscribe(`${this.channel}:${key}`));
+  }
+
+  unlisten(key: string): void {
+    this.run(() => this.subscriber.unsubscribe(`${this.channel}:${key}`));
+  }
+
+  /** A failed command must not become an unhandled rejection; the client reconnects on its own. */
+  private run(command: () => unknown): void {
+    void Promise.resolve(command()).catch(() => {});
   }
 
   close(): void {

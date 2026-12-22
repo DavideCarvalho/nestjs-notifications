@@ -184,8 +184,8 @@ right stream.
 ## Scaling across instances
 
 By default the `SseHub` fans a notification out **in-process only** — a stream connected to pod A
-never sees a notification published on pod B. Pass a `backplane` and every publish fans out over it
-to every pod, so a user's stream stays live no matter which pod is running the send:
+never sees a notification published on pod B. Pass a `backplane` and a publish reaches every pod
+holding one of the recipient's streams (each stream key has its own Redis channel), so a user's stream stays live no matter which pod is running the send:
 
 ```ts title="app.module.ts"
 import Redis from 'ioredis';
@@ -208,7 +208,7 @@ subscribe mode rejects regular commands (`ioredis` fails with `"Connection in su
 subscriber commands may be used"`), so sharing one connection for both roles is a footgun the
 factory exists to prevent. The package stays BYO — it doesn't depend on `ioredis` itself, so you
 control the client version/config; `createClient` just needs to return something satisfying the
-`RedisPubSubClient` interface (`publish`, `subscribe`, `on('message', ...)`, optional `quit`).
+`RedisPubSubClient` interface (`publish`, `subscribe`, `unsubscribe`, `on('message', ...)`, optional `quit`).
 
 Prefer building the two clients yourself (e.g. from a DI-injected Redis config)? Construct
 `RedisSseBackplane` directly instead of the factory:
@@ -220,10 +220,10 @@ new RedisSseBackplane({ publisher: new Redis(url), subscriber: new Redis(url) })
 ```
 
 <Callout type="info">
-  `options?.channel` overrides the pub/sub channel name (default
+  `options?.channel` overrides the prefix of the pub/sub channels (default
   `'nestjs-notifications:sse'`) — set it when running more than one isolated app on the same Redis.
-  `RedisSseBackplane` subscribes once, at hub startup; `ioredis` auto-resubscribes after a
-  reconnect, so this survives connection drops without extra wiring. A hand-rolled
+  `RedisSseBackplane` subscribes to a key while this pod streams it; `ioredis` auto-resubscribes
+  after a reconnect, so this survives connection drops without extra wiring. A hand-rolled
   `RedisPubSubClient` without that behavior needs its own reconnect handling.
 </Callout>
 
