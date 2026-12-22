@@ -23,6 +23,43 @@ describe('MikroOrmNotificationStore (integration, sqlite)', () => {
     await orm.close(true);
   });
 
+  it('still reports inserts to a subscriber of the app', async () => {
+    const seen: string[] = [];
+    const watched = await MikroORM.init({
+      driver: SqliteDriver,
+      dbName: ':memory:',
+      entities: [NotificationEntity],
+      subscribers: [
+        {
+          getSubscribedEntities: () => [NotificationEntity],
+          afterCreate: async ({ entity }: { entity: object }) => {
+            seen.push((entity as NotificationEntity).type);
+          },
+        },
+      ],
+    });
+    try {
+      await watched.schema.refresh();
+      const observed = new MikroOrmNotificationStore(watched.em);
+      const input = { notifiableType: 'User', notifiableId: '1', data: { n: 1 } };
+      await observed.save({ ...input, type: 'one' });
+      const at = new Date();
+      await observed.insertMany(
+        ['two', 'three'].map((type) => ({
+          ...input,
+          type,
+          id: type,
+          createdAt: at,
+          updatedAt: at,
+        })),
+      );
+      expect(seen).toEqual(['one', 'two', 'three']);
+      expect(await observed.countUnread('User', '1')).toBe(3);
+    } finally {
+      await watched.close(true);
+    }
+  });
+
   it('runs the full lifecycle against a real database', async () => {
     // save (in order; createdAt drives DESC ordering)
     const a = await store.save({

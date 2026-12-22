@@ -244,6 +244,12 @@ export interface DeliveryContext {
    * deduplicate (the mail channel passes it to `@nestjs/mail` as `idempotencyKey`).
    */
   idempotencyKey?: string | undefined;
+  /**
+   * An identity shared by every inline delivery of one `send()` to several recipients, and by
+   * nothing else. Channels may use it to group their writes (the database channel inserts its rows
+   * in batches). Absent for a single recipient and on workers; never serialized.
+   */
+  batch?: object | undefined;
 }
 
 /**

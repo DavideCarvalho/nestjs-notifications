@@ -147,6 +147,8 @@ export function createNotificationTables(opts: NotificationTablesOptions = {}) {
         t.notifiableId,
         t.createdAt,
       ),
+      // The unread count (polled by every open inbox) and "mark all read".
+      index(`${names.notifications}_unread_idx`).on(t.notifiableType, t.notifiableId, t.readAt),
     ],
   );
 
@@ -239,6 +241,7 @@ export function notificationsSchemaDdl(
   );
   ddl.push(
     `CREATE INDEX IF NOT EXISTS ${q(`${t.name}_notifiable_idx`)} ON ${t.ref} ("notifiable_type","notifiable_id","created_at")`,
+    `CREATE INDEX IF NOT EXISTS ${q(`${t.name}_unread_idx`)} ON ${t.ref} ("notifiable_type","notifiable_id","read_at")`,
   );
   return ddl;
 }

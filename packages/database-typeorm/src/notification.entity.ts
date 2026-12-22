@@ -4,17 +4,21 @@ import { entityInSchema } from './schema-name';
 /** Name of the inbox index, shared by the entity and the schema repair. */
 export const NOTIFIABLE_INDEX = 'notifications_notifiable_idx';
 
+/** Name of the unread index: the unread count and "mark all read". */
+export const UNREAD_INDEX = 'notifications_unread_idx';
+
 /**
  * TypeORM entity mirroring Laravel's `notifications` table. Column types are chosen to be
  * portable across SQLite, MySQL and Postgres: `Date` lets TypeORM pick the driver's
  * datetime/timestamp type, and `simple-json` stores the payload as text everywhere.
  *
  * The `(notifiableType, notifiableId, createdAt)` index backs the inbox reads (`WHERE
- * notifiable_type = ? AND notifiable_id = ? … ORDER BY created_at DESC`) and the unread count. Two
+ * notifiable_type = ? AND notifiable_id = ? … ORDER BY created_at DESC`); the `readAt` one backs the unread count. Two
  * 255-char utf8mb4 keys plus a `datetime(3)` stay under MySQL's 3072-byte index limit.
  */
 @Entity('notifications')
 @Index(NOTIFIABLE_INDEX, ['notifiableType', 'notifiableId', 'createdAt'])
+@Index(UNREAD_INDEX, ['notifiableType', 'notifiableId', 'readAt'])
 export class NotificationEntity {
   @PrimaryColumn({ type: 'varchar', length: 36 })
   id!: string;

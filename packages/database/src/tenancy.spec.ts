@@ -13,7 +13,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DatabaseChannel } from './database.channel';
 import { DatabaseChannelModule } from './database.module';
 import { InMemoryStore } from './in-memory.store';
@@ -177,6 +177,30 @@ describe('inbox tenancy: the matching matrix', () => {
       expect(page.meta.total).toBe(expected.length);
     });
   });
+
+  it.each([true, false])(
+    'scopes rows with no tenant the same whether the store matches them itself: %s',
+    async (matchesTenants) => {
+      const { a, b, n } = await seed(store);
+      Object.assign(store, { matchesTenants });
+      const loaded = vi.spyOn(store, 'getForNotifiable');
+      const svc = service(store, { nullRows: 'shared' });
+      await asTenant('org_1', async () => {
+        expect(await svc.unreadCount(ref)).toBe(2);
+        const page = await svc.paginate(ref, { size: 1 });
+        expect(page.meta.total).toBe(2);
+        expect(page.data).toHaveLength(1);
+        await svc.markAllAsRead(ref);
+      });
+      const read = await Promise.all(
+        [a, b, n].map(async (r) => (await store.findById(r.id))?.readAt),
+      );
+      expect(read.map(Boolean)).toEqual([true, false, true]);
+      // Only the in-memory rule asks for every row, without a tenant or a page.
+      const everyRow = loaded.mock.calls.some((call) => call[2] === undefined);
+      expect(everyRow).toBe(!matchesTenants);
+    },
+  );
 
   it('a row of another tenant is not found (404), never forbidden', async () => {
     const { a, b, n } = await seed(store);

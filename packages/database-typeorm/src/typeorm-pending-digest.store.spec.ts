@@ -6,7 +6,7 @@ import { TypeOrmPendingDigestStore } from './typeorm-pending-digest.store';
 function makeEntriesRepo(rows: PendingDigestEntity[] = []) {
   return {
     create: vi.fn((input: Partial<PendingDigestEntity>) => input as PendingDigestEntity),
-    save: vi.fn(async (entity: PendingDigestEntity) => {
+    insert: vi.fn(async (entity: PendingDigestEntity) => {
       rows.push(entity);
       return entity;
     }),
@@ -58,7 +58,7 @@ describe('TypeOrmPendingDigestStore', () => {
         notificationData: { amount: 10 },
       }),
     );
-    expect(entries.save).toHaveBeenCalled();
+    expect(entries.insert).toHaveBeenCalled();
   });
 
   it('listGroups() groups rows by (tenant, notifiable, category, cadence)', async () => {

@@ -3,6 +3,7 @@
 // database channel works with any context version, or with none at all: a missing or older
 // accessor reads as `{ enabled: false }` and behaviour is unchanged.
 import type { CapturedContext } from '@dudousxd/nestjs-notifications-core';
+import type { TenantMatch } from './interfaces';
 import { readTenancy, type Tenancy, type TenancyOption } from './tenancy-reader';
 
 export type { Tenancy, TenancyOption };
@@ -18,6 +19,8 @@ export { readTenancy };
 export interface InboxScope {
   tenant: string | undefined;
   visible?: ((rowTenantId: string | null) => boolean) | undefined;
+  /** The same rule as `visible`, for a store that takes it in the query (`matchesTenants`). */
+  match?: TenantMatch | undefined;
   fromContext: boolean;
 }
 
@@ -41,12 +44,14 @@ export function inboxScope(explicit: string | undefined, tenancy: Tenancy): Inbo
     return {
       tenant: undefined,
       visible: (row) => row === null || row === undefined || row === id,
+      match: { id, orNull: true },
       fromContext: true,
     };
   }
   return {
     tenant: undefined,
     visible: (row) => row === null || row === undefined,
+    match: { id: null },
     fromContext: true,
   };
 }

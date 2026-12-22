@@ -2,13 +2,15 @@ import { randomUUID } from 'node:crypto';
 import type {
   NewStoredNotification,
   NotificationOwnerRef,
+  NotificationRow,
   NotificationStore,
   PaginatedStoredNotifications,
   PaginateForNotifiableOptions,
   StoredNotification,
+  TenantMatch,
   UpsertStoredNotification,
 } from '@dudousxd/nestjs-notifications-database';
-import { EntityManager } from '@mikro-orm/core';
+import { EntityManager, EventType, type FilterQuery } from '@mikro-orm/core';
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { NotificationEntity, notificationEntity } from './notification.entity';
 import { ensureNotificationsTable } from './schema';
@@ -47,6 +49,15 @@ export function notificationsManagedTables(options: { schema?: string } = {}): s
   return [...OWNED_TABLE_NAMES].map((t) => (schema !== undefined ? `${schema}.${t}` : t));
 }
 
+/** What a flush reports about an insert, and a direct insert doesn't. */
+const FLUSH_EVENTS = [
+  EventType.beforeCreate,
+  EventType.afterCreate,
+  EventType.beforeFlush,
+  EventType.onFlush,
+  EventType.afterFlush,
+];
+
 /** Options for {@link MikroOrmNotificationStore}. */
 export interface MikroOrmNotificationStoreOptions {
   /**
@@ -60,6 +71,15 @@ export interface MikroOrmNotificationStoreOptions {
 /** `types` absent or empty applies no filter; otherwise an IN clause on `type`. */
 function typeFilter(types?: string[]): { type?: { $in: string[] } } {
   return types !== undefined && types.length > 0 ? { type: { $in: types } } : {};
+}
+
+/** The tenant filter; absent applies none. */
+function tenantFilter(tenant: string | TenantMatch | undefined): FilterQuery<NotificationEntity> {
+  if (tenant === undefined) return {};
+  if (typeof tenant === 'string') return { tenantId: tenant };
+  return tenant.orNull && tenant.id !== null
+    ? { $or: [{ tenantId: tenant.id }, { tenantId: null }] }
+    : { tenantId: tenant.id };
 }
 
 /** Ownership predicate for the scoped mutations; an absent `tenantId` matches any tenant. */
@@ -96,6 +116,7 @@ function toStored(row: NotificationEntity): StoredNotification {
 /** MikroORM-backed {@link NotificationStore}. */
 @Injectable()
 export class MikroOrmNotificationStore implements NotificationStore {
+  readonly matchesTenants = true;
   // MikroOrmModule provides EntityManager globally; Nest resolves it by type.
   private readonly entity: typeof NotificationEntity;
   private readonly schema: string | undefined;
@@ -110,24 +131,44 @@ export class MikroOrmNotificationStore implements NotificationStore {
   }
 
   async save(notification: NewStoredNotification): Promise<StoredNotification> {
-    const em = this.em.fork();
     const now = new Date();
-    const entity = em.create(this.entity, {
-      id: randomUUID(),
-      type: notification.type,
-      notifiableType: notification.notifiableType,
-      notifiableId: notification.notifiableId,
-      tenantId: notification.tenantId ?? null,
-      causerType: notification.causerType ?? null,
-      causerId: notification.causerId ?? null,
-      traceId: notification.traceId ?? null,
-      data: notification.data,
+    const [stored] = await this.insertMany([
+      { ...notification, id: randomUUID(), createdAt: now, updatedAt: now },
+    ]);
+    return stored as StoredNotification;
+  }
+
+  async insertMany(rows: NotificationRow[]): Promise<StoredNotification[]> {
+    const em = this.em.fork();
+    const stored = rows.map((row) => ({
+      id: row.id,
+      type: row.type,
+      notifiableType: row.notifiableType,
+      notifiableId: row.notifiableId,
+      tenantId: row.tenantId ?? null,
+      causerType: row.causerType ?? null,
+      causerId: row.causerId ?? null,
+      traceId: row.traceId ?? null,
+      data: row.data,
       readAt: null,
-      createdAt: now,
-      updatedAt: now,
-    });
-    await em.persist(entity).flush();
-    return toStored(entity);
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    }));
+    if (this.observed(em)) {
+      for (const row of stored) em.persist(em.create(this.entity, row));
+      await em.flush();
+    } else {
+      // One statement; a flush adds a transaction around it.
+      await em.insertMany(this.entity, stored);
+    }
+    return stored;
+  }
+
+  /** Whether a hook or subscriber of the app sees this entity's inserts: only a flush calls those. */
+  private observed(em: EntityManager): boolean {
+    const meta = em.getMetadata().get(this.entity);
+    const events = em.getEventManager();
+    return FLUSH_EVENTS.some((event) => events.hasListeners(event, meta));
   }
 
   async markAsRead(id: string): Promise<void> {
@@ -137,14 +178,14 @@ export class MikroOrmNotificationStore implements NotificationStore {
   async markAllAsRead(
     notifiableType: string,
     notifiableId: string,
-    tenantId?: string,
+    tenantId?: string | TenantMatch,
   ): Promise<void> {
     await this.em.nativeUpdate(
       this.entity,
       {
         notifiableType,
         notifiableId,
-        ...(tenantId !== undefined ? { tenantId } : {}),
+        ...(tenantFilter(tenantId) as object),
         readAt: null,
       },
       { readAt: new Date() },
@@ -162,7 +203,7 @@ export class MikroOrmNotificationStore implements NotificationStore {
       {
         notifiableType,
         notifiableId,
-        ...(tenantId !== undefined ? { tenantId } : {}),
+        ...(tenantFilter(tenantId) as object),
         ...typeFilter(types),
       },
       { orderBy: { createdAt: 'DESC' } },
@@ -181,7 +222,7 @@ export class MikroOrmNotificationStore implements NotificationStore {
       {
         notifiableType,
         notifiableId,
-        ...(tenantId !== undefined ? { tenantId } : {}),
+        ...(tenantFilter(tenantId) as object),
         ...typeFilter(types),
         readAt: null,
       },
@@ -193,13 +234,13 @@ export class MikroOrmNotificationStore implements NotificationStore {
   async countUnread(
     notifiableType: string,
     notifiableId: string,
-    tenantId?: string,
+    tenantId?: string | TenantMatch,
     types?: string[],
   ): Promise<number> {
     return this.em.fork().count(this.entity, {
       notifiableType,
       notifiableId,
-      ...(tenantId !== undefined ? { tenantId } : {}),
+      ...(tenantFilter(tenantId) as object),
       ...typeFilter(types),
       readAt: null,
     });
@@ -243,7 +284,7 @@ export class MikroOrmNotificationStore implements NotificationStore {
       {
         notifiableType,
         notifiableId,
-        ...(options.tenantId !== undefined ? { tenantId: options.tenantId } : {}),
+        ...(tenantFilter(options.tenantId) as object),
         ...typeFilter(options.types),
       },
       { orderBy: { createdAt: 'DESC' }, limit: options.limit, offset: options.offset },

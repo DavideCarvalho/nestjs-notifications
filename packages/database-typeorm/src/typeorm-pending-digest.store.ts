@@ -93,19 +93,19 @@ export class TypeOrmPendingDigestStore implements PendingDigestStore {
   }
 
   async enqueue(entry: NewPendingDigestEntry): Promise<void> {
-    await this.entries.save(
-      this.entries.create({
-        id: randomUUID(),
-        cadence: entry.cadence,
-        notifiableType: entry.notifiable.type,
-        notifiableId: String(entry.notifiable.id),
-        tenantId: entry.tenantId ?? null,
-        category: entry.category,
-        notificationName: entry.notification.name,
-        notificationData: entry.notification.data,
-        createdAt: new Date(),
-      }),
-    );
+    // The id is new: insert() skips save()'s SELECT and transaction.
+    const row = this.entries.create({
+      id: randomUUID(),
+      cadence: entry.cadence,
+      notifiableType: entry.notifiable.type,
+      notifiableId: String(entry.notifiable.id),
+      tenantId: entry.tenantId ?? null,
+      category: entry.category,
+      notificationName: entry.notification.name,
+      notificationData: entry.notification.data,
+      createdAt: new Date(),
+    });
+    await this.entries.insert(row as Parameters<typeof this.entries.insert>[0]);
   }
 
   async listGroups(cadence: DigestCadence): Promise<PendingDigestGroup[]> {

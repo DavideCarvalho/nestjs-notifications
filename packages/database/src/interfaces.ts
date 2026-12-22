@@ -34,7 +34,7 @@ export interface PaginateForNotifiableOptions {
   /** Rows to skip before the page (`(page - 1) * perPage`). */
   offset: number;
   /** Tenant scope; `undefined` matches all tenants (single-tenant behavior). */
-  tenantId?: string | undefined;
+  tenantId?: string | TenantMatch | undefined;
   /** Only include rows whose `type` is in this list; absent/empty array matches all types. */
   types?: string[] | undefined;
 }
@@ -80,6 +80,23 @@ export interface NotificationOwnerRef {
   tenantId?: string | undefined;
 }
 
+/** A complete row for {@link NotificationStore.insertMany}: the caller picks the id and the dates. */
+export interface NotificationRow extends NewStoredNotification {
+  id: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+/**
+ * A tenant filter wider than one id: rows of `id` (`null`: rows with no tenant), plus, with
+ * `orNull`, the rows with no tenant. Only passed to stores that set
+ * {@link NotificationStore.matchesTenants}.
+ */
+export interface TenantMatch {
+  id: string | null;
+  orNull?: boolean;
+}
+
 /**
  * Persistence abstraction. Implemented by the in-memory store and ORM adapter packages. The
  * `tenantId` filter on the read methods scopes results to a tenant; `undefined` matches all
@@ -87,8 +104,25 @@ export interface NotificationOwnerRef {
  */
 export interface NotificationStore {
   save(notification: NewStoredNotification): Promise<StoredNotification>;
+  /**
+   * Optionally insert several unread rows in ONE atomic statement: all of them or none. Returns the
+   * stored rows, in any order. A send to many recipients uses it, together with {@link findById}, to
+   * write its rows in batches instead of one `save()` each. Must not retry on its own: the caller
+   * knows the ids and checks what landed.
+   */
+  insertMany?(rows: NotificationRow[]): Promise<StoredNotification[]>;
+  /**
+   * `true` when `markAllAsRead`, `countUnread` and `paginateForNotifiable` also take a
+   * {@link TenantMatch} as `tenantId`. Without it, a tenancy scope that includes rows with no tenant
+   * is applied in memory, over every row of the notifiable.
+   */
+  readonly matchesTenants?: boolean;
   markAsRead(id: string): Promise<void>;
-  markAllAsRead(notifiableType: string, notifiableId: string, tenantId?: string): Promise<void>;
+  markAllAsRead(
+    notifiableType: string,
+    notifiableId: string,
+    tenantId?: string | TenantMatch,
+  ): Promise<void>;
   /**
    * `types`, when present and non-empty, restricts results to rows whose `type` is in the list;
    * absent or an empty array applies no type filter (matches every type).
@@ -150,7 +184,7 @@ export interface NotificationStore {
   countUnread?(
     notifiableType: string,
     notifiableId: string,
-    tenantId?: string,
+    tenantId?: string | TenantMatch,
     types?: string[],
   ): Promise<number>;
   /**
