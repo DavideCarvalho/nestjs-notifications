@@ -7,12 +7,15 @@ import type {
   PaginatedStoredNotifications,
   PaginateForNotifiableOptions,
   StoredNotification,
+  TenantMatch,
   UpsertStoredNotification,
 } from './interfaces';
 
 /** In-memory {@link NotificationStore} for tests and prototyping. Not for production. */
 @Injectable()
 export class InMemoryStore implements NotificationStore {
+  /** Off in a subclass, whose overrides may only know a plain `tenantId`; set it there to opt in. */
+  readonly matchesTenants: boolean = this.constructor === InMemoryStore;
   private readonly rows = new Map<string, StoredNotification>();
 
   async save(input: NewStoredNotification): Promise<StoredNotification> {
@@ -46,13 +49,13 @@ export class InMemoryStore implements NotificationStore {
   async markAllAsRead(
     notifiableType: string,
     notifiableId: string,
-    tenantId?: string,
+    tenantId?: string | TenantMatch,
   ): Promise<void> {
     for (const row of this.rows.values()) {
       if (
         row.notifiableType === notifiableType &&
         row.notifiableId === notifiableId &&
-        (tenantId === undefined || row.tenantId === tenantId) &&
+        matchesTenant(row, tenantId) &&
         !row.readAt
       ) {
         row.readAt = new Date();
@@ -64,14 +67,14 @@ export class InMemoryStore implements NotificationStore {
   async getForNotifiable(
     notifiableType: string,
     notifiableId: string,
-    tenantId?: string,
+    tenantId?: string | TenantMatch,
     types?: string[],
   ): Promise<StoredNotification[]> {
     return this.all().filter(
       (r) =>
         r.notifiableType === notifiableType &&
         r.notifiableId === notifiableId &&
-        (tenantId === undefined || r.tenantId === tenantId) &&
+        matchesTenant(r, tenantId) &&
         matchesTypes(r.type, types),
     );
   }
@@ -79,7 +82,7 @@ export class InMemoryStore implements NotificationStore {
   async getUnread(
     notifiableType: string,
     notifiableId: string,
-    tenantId?: string,
+    tenantId?: string | TenantMatch,
     types?: string[],
   ): Promise<StoredNotification[]> {
     return (await this.getForNotifiable(notifiableType, notifiableId, tenantId, types)).filter(
@@ -90,7 +93,7 @@ export class InMemoryStore implements NotificationStore {
   async countUnread(
     notifiableType: string,
     notifiableId: string,
-    tenantId?: string,
+    tenantId?: string | TenantMatch,
     types?: string[],
   ): Promise<number> {
     let count = 0;
@@ -99,7 +102,7 @@ export class InMemoryStore implements NotificationStore {
         !r.readAt &&
         r.notifiableType === notifiableType &&
         r.notifiableId === notifiableId &&
-        (tenantId === undefined || r.tenantId === tenantId) &&
+        matchesTenant(r, tenantId) &&
         matchesTypes(r.type, types)
       ) {
         count++;
@@ -201,4 +204,10 @@ function ownedBy(row: StoredNotification, owner: NotificationOwnerRef): boolean 
 /** `types` absent or empty matches every type; otherwise `type` must be one of the listed values. */
 function matchesTypes(type: string, types?: string[]): boolean {
   return types === undefined || types.length === 0 || types.includes(type);
+}
+
+function matchesTenant(row: StoredNotification, tenant: string | TenantMatch | undefined): boolean {
+  if (tenant === undefined) return true;
+  if (typeof tenant === 'string') return row.tenantId === tenant;
+  return row.tenantId === tenant.id || (tenant.orNull === true && row.tenantId === null);
 }

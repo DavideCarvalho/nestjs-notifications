@@ -35,7 +35,10 @@ export class SseHub implements OnModuleInit, OnModuleDestroy {
   async onModuleInit(): Promise<void> {
     // Inbound messages from other nodes are delivered to this node's local subscribers.
     if (this.backplane) {
-      await this.backplane.subscribe((key, message) => this.deliverLocal(key, message));
+      await this.backplane.subscribe(
+        (key, message) => this.deliverLocal(key, message),
+        (key) => this.subjects.has(key),
+      );
     }
   }
 

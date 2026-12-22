@@ -2,15 +2,17 @@ import { randomUUID } from 'node:crypto';
 import type {
   NewStoredNotification,
   NotificationOwnerRef,
+  NotificationRow,
   NotificationStore,
   PaginatedStoredNotifications,
   PaginateForNotifiableOptions,
   StoredNotification,
+  TenantMatch,
   UpsertStoredNotification,
 } from '@dudousxd/nestjs-notifications-database';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { type FindOperator, In, IsNull, LessThanOrEqual, Not, type Repository } from 'typeorm';
+import { type FindOperator, In, IsNull, LessThanOrEqual, Not, Raw, type Repository } from 'typeorm';
 import { NotificationEntity } from './notification.entity';
 import { ensureNotificationsTable } from './schema';
 import { assertSchemaSupported, schemaOf } from './schema-name';
@@ -18,6 +20,21 @@ import { assertSchemaSupported, schemaOf } from './schema-name';
 /** `types` absent or empty applies no filter; otherwise an IN clause on `type`. */
 function typeFilter(types?: string[]): { type?: FindOperator<string> } {
   return types !== undefined && types.length > 0 ? { type: In(types) } : {};
+}
+
+/** The tenant filter; absent applies none. */
+function tenantFilter(tenant: string | TenantMatch | undefined): {
+  tenantId?: string | FindOperator<string>;
+} {
+  if (tenant === undefined) return {};
+  if (typeof tenant === 'string') return { tenantId: tenant };
+  if (tenant.id === null) return { tenantId: IsNull() };
+  if (!tenant.orNull) return { tenantId: tenant.id };
+  return {
+    tenantId: Raw((column) => `(${column} = :notificationTenant OR ${column} IS NULL)`, {
+      notificationTenant: tenant.id,
+    }),
+  };
 }
 
 /** Ownership predicate for the scoped mutations; an absent `tenantId` matches any tenant. */
@@ -57,6 +74,9 @@ function toStored(row: NotificationEntity): StoredNotification {
  */
 @Injectable()
 export class TypeOrmNotificationStore implements NotificationStore {
+  /** Off in a subclass, whose overrides may only know a plain `tenantId`; set it there to opt in. */
+  readonly matchesTenants: boolean = this.constructor === TypeOrmNotificationStore;
+
   constructor(
     @InjectRepository(NotificationEntity)
     private readonly repo: Repository<NotificationEntity>,
@@ -83,8 +103,30 @@ export class TypeOrmNotificationStore implements NotificationStore {
       createdAt: now,
       updatedAt: now,
     });
-    const saved = await this.repo.save(entity);
-    return toStored(saved);
+    // insert(), not save(): the id is new, so save()'s SELECT and its transaction buy nothing.
+    // Subscribers still see the insert.
+    await this.insert(entity);
+    return toStored(entity);
+  }
+
+  private async insert(rows: NotificationEntity | NotificationEntity[]): Promise<void> {
+    // TypeORM's partial type can't express the open-ended JSON `data`.
+    await this.repo.insert(rows as Parameters<typeof this.repo.insert>[0]);
+  }
+
+  async insertMany(rows: NotificationRow[]): Promise<StoredNotification[]> {
+    const entities = rows.map((row) =>
+      this.repo.create({
+        ...row,
+        tenantId: row.tenantId ?? null,
+        causerType: row.causerType ?? null,
+        causerId: row.causerId ?? null,
+        traceId: row.traceId ?? null,
+        readAt: null,
+      }),
+    );
+    await this.insert(entities);
+    return entities.map(toStored);
   }
 
   async markAsRead(id: string): Promise<void> {
@@ -94,13 +136,13 @@ export class TypeOrmNotificationStore implements NotificationStore {
   async markAllAsRead(
     notifiableType: string,
     notifiableId: string,
-    tenantId?: string,
+    tenantId?: string | TenantMatch,
   ): Promise<void> {
     await this.repo.update(
       {
         notifiableType,
         notifiableId,
-        ...(tenantId !== undefined ? { tenantId } : {}),
+        ...tenantFilter(tenantId),
         readAt: IsNull(),
       },
       { readAt: new Date(), updatedAt: new Date() },
@@ -110,14 +152,14 @@ export class TypeOrmNotificationStore implements NotificationStore {
   async getForNotifiable(
     notifiableType: string,
     notifiableId: string,
-    tenantId?: string,
+    tenantId?: string | TenantMatch,
     types?: string[],
   ): Promise<StoredNotification[]> {
     const rows = await this.repo.find({
       where: {
         notifiableType,
         notifiableId,
-        ...(tenantId !== undefined ? { tenantId } : {}),
+        ...tenantFilter(tenantId),
         ...typeFilter(types),
       },
       order: { createdAt: 'DESC' },
@@ -128,14 +170,14 @@ export class TypeOrmNotificationStore implements NotificationStore {
   async getUnread(
     notifiableType: string,
     notifiableId: string,
-    tenantId?: string,
+    tenantId?: string | TenantMatch,
     types?: string[],
   ): Promise<StoredNotification[]> {
     const rows = await this.repo.find({
       where: {
         notifiableType,
         notifiableId,
-        ...(tenantId !== undefined ? { tenantId } : {}),
+        ...tenantFilter(tenantId),
         ...typeFilter(types),
         readAt: IsNull(),
       },
@@ -147,14 +189,14 @@ export class TypeOrmNotificationStore implements NotificationStore {
   async countUnread(
     notifiableType: string,
     notifiableId: string,
-    tenantId?: string,
+    tenantId?: string | TenantMatch,
     types?: string[],
   ): Promise<number> {
     return this.repo.count({
       where: {
         notifiableType,
         notifiableId,
-        ...(tenantId !== undefined ? { tenantId } : {}),
+        ...tenantFilter(tenantId),
         ...typeFilter(types),
         readAt: IsNull(),
       },
@@ -194,7 +236,7 @@ export class TypeOrmNotificationStore implements NotificationStore {
       where: {
         notifiableType,
         notifiableId,
-        ...(options.tenantId !== undefined ? { tenantId: options.tenantId } : {}),
+        ...tenantFilter(options.tenantId),
         ...typeFilter(options.types),
       },
       order: { createdAt: 'DESC' },

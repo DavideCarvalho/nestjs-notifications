@@ -13,6 +13,9 @@ function makeEm() {
     persist: vi.fn(function (this: unknown) {
       return inner;
     }),
+    insertMany: vi.fn(async () => []),
+    getMetadata: () => ({ get: () => ({}) }),
+    getEventManager: () => ({ hasListeners: () => false }),
     find: vi.fn(async () => [] as NotificationEntity[]),
     nativeUpdate: vi.fn(async () => 0),
     nativeDelete: vi.fn(async () => 0),
@@ -36,11 +39,9 @@ describe('MikroOrmNotificationStore', () => {
       data: { amount: 100 },
     });
 
-    expect(inner.create).toHaveBeenCalledWith(
-      NotificationEntity,
+    expect(inner.insertMany).toHaveBeenCalledWith(NotificationEntity, [
       expect.objectContaining({ type: 'InvoicePaid', readAt: null }),
-    );
-    expect(inner.persist).toHaveBeenCalled();
+    ]);
     expect(result.id).toEqual(expect.any(String));
     expect(result.type).toBe('InvoicePaid');
     expect(result.notifiableType).toBe('User');

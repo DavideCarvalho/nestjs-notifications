@@ -2,10 +2,12 @@ import { randomUUID } from 'node:crypto';
 import type {
   NewStoredNotification,
   NotificationOwnerRef,
+  NotificationRow,
   NotificationStore,
   PaginatedStoredNotifications,
   PaginateForNotifiableOptions,
   StoredNotification,
+  TenantMatch,
   UpsertStoredNotification,
 } from '@dudousxd/nestjs-notifications-database';
 import { Inject, Injectable, Logger } from '@nestjs/common';
@@ -14,6 +16,15 @@ import { PRISMA_CLIENT, type PrismaNotificationClientLike } from './prisma-clien
 /** `types` absent or empty applies no filter; otherwise an IN clause on `type`. */
 function typeFilter(types?: string[]): { type?: { in: string[] } } {
   return types !== undefined && types.length > 0 ? { type: { in: types } } : {};
+}
+
+/** The tenant filter; absent applies none. */
+function tenantFilter(tenant: string | TenantMatch | undefined): Record<string, unknown> {
+  if (tenant === undefined) return {};
+  if (typeof tenant === 'string') return { tenantId: tenant };
+  return tenant.orNull && tenant.id !== null
+    ? { OR: [{ tenantId: tenant.id }, { tenantId: null }] }
+    : { tenantId: tenant.id };
 }
 
 /** Ownership predicate for the scoped mutations; an absent `tenantId` matches any tenant. */
@@ -65,10 +76,39 @@ function capturedColumns(input: {
 /** Prisma-backed {@link NotificationStore}. */
 @Injectable()
 export class PrismaNotificationStore implements NotificationStore {
+  /** Off in a subclass, whose overrides may only know a plain `tenantId`; set it there to opt in. */
+  readonly matchesTenants: boolean = this.constructor === PrismaNotificationStore;
+
   constructor(
     @Inject(PRISMA_CLIENT)
     private readonly client: PrismaNotificationClientLike,
   ) {}
+
+  /**
+   * Absent when the client's delegate has no `createMany`. On the prototype, next to `save`: that is
+   * how a send tells that a subclass or an instance has a `save` of its own, and uses that instead.
+   */
+  get insertMany(): ((rows: NotificationRow[]) => Promise<StoredNotification[]>) | undefined {
+    if (typeof this.client.notification?.createMany !== 'function') return undefined;
+    return (rows) => this.createMany(rows);
+  }
+
+  private async createMany(rows: NotificationRow[]): Promise<StoredNotification[]> {
+    const data = rows.map((row) => ({
+      id: row.id,
+      type: row.type,
+      notifiableType: row.notifiableType,
+      notifiableId: row.notifiableId,
+      tenantId: row.tenantId ?? null,
+      ...capturedColumns(row),
+      data: row.data,
+      readAt: null,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    }));
+    await this.client.notification.createMany?.({ data });
+    return data.map(toStored);
+  }
 
   async save(notification: NewStoredNotification): Promise<StoredNotification> {
     const row = await this.client.notification.create({
@@ -96,13 +136,13 @@ export class PrismaNotificationStore implements NotificationStore {
   async markAllAsRead(
     notifiableType: string,
     notifiableId: string,
-    tenantId?: string,
+    tenantId?: string | TenantMatch,
   ): Promise<void> {
     await this.client.notification.updateMany({
       where: {
         notifiableType,
         notifiableId,
-        ...(tenantId !== undefined ? { tenantId } : {}),
+        ...tenantFilter(tenantId),
         readAt: null,
       },
       data: { readAt: new Date() },
@@ -112,14 +152,14 @@ export class PrismaNotificationStore implements NotificationStore {
   async getForNotifiable(
     notifiableType: string,
     notifiableId: string,
-    tenantId?: string,
+    tenantId?: string | TenantMatch,
     types?: string[],
   ): Promise<StoredNotification[]> {
     const rows = await this.client.notification.findMany({
       where: {
         notifiableType,
         notifiableId,
-        ...(tenantId !== undefined ? { tenantId } : {}),
+        ...tenantFilter(tenantId),
         ...typeFilter(types),
       },
       orderBy: { createdAt: 'desc' },
@@ -130,14 +170,14 @@ export class PrismaNotificationStore implements NotificationStore {
   async getUnread(
     notifiableType: string,
     notifiableId: string,
-    tenantId?: string,
+    tenantId?: string | TenantMatch,
     types?: string[],
   ): Promise<StoredNotification[]> {
     const rows = await this.client.notification.findMany({
       where: {
         notifiableType,
         notifiableId,
-        ...(tenantId !== undefined ? { tenantId } : {}),
+        ...tenantFilter(tenantId),
         ...typeFilter(types),
         readAt: null,
       },
@@ -149,14 +189,14 @@ export class PrismaNotificationStore implements NotificationStore {
   async countUnread(
     notifiableType: string,
     notifiableId: string,
-    tenantId?: string,
+    tenantId?: string | TenantMatch,
     types?: string[],
   ): Promise<number> {
     return this.client.notification.count({
       where: {
         notifiableType,
         notifiableId,
-        ...(tenantId !== undefined ? { tenantId } : {}),
+        ...tenantFilter(tenantId),
         ...typeFilter(types),
         readAt: null,
       },
@@ -200,7 +240,7 @@ export class PrismaNotificationStore implements NotificationStore {
     const where = {
       notifiableType,
       notifiableId,
-      ...(options.tenantId !== undefined ? { tenantId: options.tenantId } : {}),
+      ...tenantFilter(options.tenantId),
       ...typeFilter(options.types),
     };
     const [rows, total] = await Promise.all([

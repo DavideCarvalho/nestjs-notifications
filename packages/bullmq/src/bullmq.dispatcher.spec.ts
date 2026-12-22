@@ -105,4 +105,36 @@ describe('BullmqNotificationDispatcher', () => {
       backoff: { type: 'exponential', delay: 1000 },
     });
   });
+
+  it('dispatchMany() still enqueues the others when a job or a chunk fails, then throws', async () => {
+    const { queue, serializer, dispatcher } = makeDeps();
+    vi.mocked(serializer.serialize).mockImplementationOnce(() => {
+      throw new Error('cannot serialize');
+    });
+    vi.mocked(queue.addBulk).mockRejectedValueOnce(new Error('timeout'));
+    await expect(dispatcher.dispatchMany(Array.from({ length: 1101 }, () => job))).rejects.toThrow(
+      'cannot serialize',
+    );
+    // 1,100 left in three chunks; the failed one is not repeated.
+    expect(vi.mocked(queue.addBulk).mock.calls.map(([bulk]) => bulk.length)).toEqual([
+      500, 500, 100,
+    ]);
+  });
+
+  it('dispatchMany() serializes a chunk only once the previous one is sent, in order', async () => {
+    const { queue, serializer, dispatcher } = makeDeps();
+    const atCall: number[] = [];
+    vi.mocked(serializer.serialize).mockImplementation((j) => ({ ...serialized, queue: j.queue }));
+    vi.mocked(queue.addBulk).mockImplementation(async () => {
+      atCall.push(vi.mocked(serializer.serialize).mock.calls.length);
+      return [];
+    });
+    await dispatcher.dispatchMany(
+      Array.from({ length: 1200 }, (_, i) => ({ ...job, queue: String(i) })),
+    );
+    expect(atCall).toEqual([500, 1000, 1200]);
+    expect(
+      vi.mocked(queue.addBulk).mock.calls.flatMap(([bulk]) => bulk.map((b) => b.data.queue)),
+    ).toEqual(Array.from({ length: 1200 }, (_, i) => String(i)));
+  });
 });

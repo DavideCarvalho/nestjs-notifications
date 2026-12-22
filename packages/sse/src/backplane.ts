@@ -19,9 +19,14 @@ export interface SseBackplane {
   publish(key: string, message: SseBackplaneMessage): void | Promise<void>;
   /**
    * Register the handler the hub uses to deliver inbound (cross-node) messages to its local
-   * subscribers. Called once when the hub initializes.
+   * subscribers. Called once when the hub initializes. `wants(key)` tells whether this node has a
+   * subscriber for `key` right now: a backplane may use it to drop a message before decoding it, or
+   * ignore it.
    */
-  subscribe(handler: (key: string, message: SseBackplaneMessage) => void): void | Promise<void>;
+  subscribe(
+    handler: (key: string, message: SseBackplaneMessage) => void,
+    wants?: (key: string) => boolean,
+  ): void | Promise<void>;
   /** Tear down any connections/subscriptions. Called on module destroy. */
   close?(): void | Promise<void>;
 }

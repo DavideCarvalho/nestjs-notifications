@@ -24,8 +24,9 @@
  *   createdAt      DateTime  @default(now())
  *   updatedAt      DateTime  @updatedAt
  *
- *   // Backs the inbox reads and the unread count (filter by notifiable, newest first).
+ *   // Back the inbox reads (filter by notifiable, newest first) and the unread count.
  *   @@index([notifiableType, notifiableId, createdAt])
+ *   @@index([notifiableType, notifiableId, readAt])
  * }
  * ```
  *
@@ -36,6 +37,8 @@
 /** Minimal structural view of a Prisma `Notification` model delegate. */
 export interface PrismaNotificationDelegate {
   create(args: { data: any }): Promise<any>;
+  /** Optional: a send to many recipients then inserts its rows in batches. */
+  createMany?(args: { data: any[] }): Promise<{ count: number }>;
   update(args: { where: any; data: any }): Promise<any>;
   upsert(args: { where: any; create: any; update: any }): Promise<any>;
   updateMany(args: { where: any; data: any }): Promise<{ count: number }>;

@@ -293,11 +293,21 @@ export class NotificationService {
     // recipient has been handled: the rest have already reserved their dedupe keys and throttle
     // slots, so their jobs must still reach the dispatcher.
     let failure: { error: unknown } | undefined;
+    const batch = units.length > 1 && !async ? {} : undefined;
     const queued: (NotificationJob | undefined)[] = new Array(units.length);
     const results = await mapConcurrent(units, FANOUT_CONCURRENCY, (unit, index) =>
-      this.guardedDispatch(unit.notifiable, n, unit.tenant, scope, captured, async, (job) => {
-        queued[index] = job;
-      }).catch((error: unknown) => {
+      this.guardedDispatch(
+        unit.notifiable,
+        n,
+        unit.tenant,
+        scope,
+        captured,
+        async,
+        (job) => {
+          queued[index] = job;
+        },
+        batch,
+      ).catch((error: unknown) => {
         failure ??= { error };
         return undefined as unknown as SendResult;
       }),
@@ -334,6 +344,7 @@ export class NotificationService {
     captured: CapturedContext | undefined,
     async: boolean,
     enqueue: Enqueue,
+    batch: object | undefined,
   ): Promise<SendResult> {
     const decision = await this.guards.check(notifiable, notification, tenant);
     if (!decision.proceed) {
@@ -346,7 +357,7 @@ export class NotificationService {
     }
     return async
       ? this.sendAsyncTo(notifiable, notification, tenant, scope, captured, enqueue)
-      : this.sendNowTo(notifiable, notification, tenant, scope, captured);
+      : this.sendNowTo(notifiable, notification, tenant, scope, captured, batch);
   }
 
   /** Re-queue a throttled-but-deferred delivery through the async dispatcher. */
@@ -397,6 +408,7 @@ export class NotificationService {
     tenant: string | undefined,
     scope: SendScope,
     captured: CapturedContext | undefined,
+    batch: object | undefined,
   ): Promise<SendResult> {
     const channels = this.filterChannels(resolveChannels(notification, notifiable), scope);
     if (channels.length === 0) return { notifiable, results: [], tenant };
@@ -415,7 +427,11 @@ export class NotificationService {
       return { notifiable, results, tenant };
     }
 
-    const results = await this.runner.run(notifiable, notification, channels, { tenant, captured });
+    const results = await this.runner.run(notifiable, notification, channels, {
+      tenant,
+      captured,
+      ...(batch ? { batch } : {}),
+    });
     return { notifiable, results, tenant };
   }
 

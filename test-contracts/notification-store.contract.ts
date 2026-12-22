@@ -474,6 +474,117 @@ export function runNotificationStoreContract(
         expect(rows.map((r) => r.id)).toEqual([b.id]);
       });
     });
+
+    describe('insertMany (optional capability)', () => {
+      const row = (id: string, over: object = {}) => {
+        const at = new Date('2026-03-01T10:00:00.123Z');
+        return {
+          id,
+          type: 'Welcome',
+          notifiableType: 'User',
+          notifiableId: '1',
+          data: { hi: true, nested: { list: [1, 'two'] } },
+          createdAt: at,
+          updatedAt: at,
+          ...over,
+        };
+      };
+
+      it('stores complete unread rows and returns them', async () => {
+        if (!store().insertMany) return;
+        const stored = await store().insertMany?.([
+          row('m-1', { tenantId: 'acme', causerType: 'Admin', causerId: '9', traceId: 't' }),
+          row('m-2', { notifiableId: '2' }),
+        ]);
+        expect(stored?.map((r) => r.id).sort()).toEqual(['m-1', 'm-2']);
+        const [mine] = await store().getForNotifiable('User', '1');
+        expect(mine).toMatchObject({
+          id: 'm-1',
+          tenantId: 'acme',
+          causerType: 'Admin',
+          causerId: '9',
+          traceId: 't',
+          readAt: null,
+          data: { hi: true, nested: { list: [1, 'two'] } },
+        });
+        expect(mine?.createdAt.toISOString()).toBe('2026-03-01T10:00:00.123Z');
+        const [other] = await store().getForNotifiable('User', '2');
+        expect(other).toMatchObject({ id: 'm-2', tenantId: null, causerId: null });
+      });
+
+      it('is all or nothing', async () => {
+        if (!store().insertMany) return;
+        await store().insertMany?.([row('dup')]);
+        await expect(store().insertMany?.([row('new'), row('dup')])).rejects.toThrow();
+        expect(await store().findById?.('new')).toBeNull();
+      });
+    });
+
+    describe('TenantMatch (optional capability)', () => {
+      const seed = async () => {
+        for (const tenantId of ['acme', 'globex', null, null]) {
+          await store().save({
+            type: 'Welcome',
+            notifiableType: 'User',
+            notifiableId: '1',
+            tenantId,
+            data: {},
+          });
+        }
+      };
+
+      it('counts and pages one tenant with the rows of no tenant, or only those', async () => {
+        if (!store().matchesTenants) return;
+        await seed();
+        const shared = { id: 'acme', orNull: true };
+        expect(await store().countUnread?.('User', '1', shared)).toBe(3);
+        expect(await store().countUnread?.('User', '1', { id: null })).toBe(2);
+        expect(await store().countUnread?.('User', '1', { id: 'acme' })).toBe(1);
+        expect(await store().countUnread?.('User', '2', shared)).toBe(0);
+        const page = await store().paginateForNotifiable?.('User', '1', {
+          limit: 2,
+          offset: 0,
+          tenantId: shared,
+        });
+        expect(page?.total).toBe(3);
+        expect(page?.items).toHaveLength(2);
+      });
+
+      it('lists one tenant with the rows of no tenant, or only those, all or unread', async () => {
+        if (!store().matchesTenants) return;
+        await seed();
+        const [read] = await store().getForNotifiable('User', '1', 'acme');
+        await store().markAsRead(read?.id ?? '');
+        const tenants = (rows: { tenantId: string | null }[]) => rows.map((r) => r.tenantId).sort();
+        const shared = { id: 'acme', orNull: true };
+        expect(tenants(await store().getForNotifiable('User', '1', shared))).toEqual([
+          'acme',
+          null,
+          null,
+        ]);
+        expect(tenants(await store().getUnread('User', '1', shared))).toEqual([null, null]);
+        expect(tenants(await store().getForNotifiable('User', '1', { id: null }))).toEqual([
+          null,
+          null,
+        ]);
+        expect(await store().getForNotifiable('User', '1', shared, ['Other'])).toEqual([]);
+        expect(await store().getForNotifiable('User', '2', shared)).toEqual([]);
+      });
+
+      it('markAllAsRead() leaves other tenants, and other notifiables, unread', async () => {
+        if (!store().matchesTenants) return;
+        await seed();
+        await store().save({
+          type: 'Welcome',
+          notifiableType: 'User',
+          notifiableId: '2',
+          data: {},
+        });
+        await store().markAllAsRead('User', '1', { id: 'acme', orNull: true });
+        expect((await store().getUnread('User', '1')).map((r) => r.tenantId)).toEqual(['globex']);
+        expect(await store().getUnread('User', '2')).toHaveLength(1);
+      });
+    });
   });
 }
 

@@ -83,6 +83,7 @@ interface RedisDispatcherOptions {
 ```
 
 The dispatcher `LPUSH`es serialized jobs onto `key`; the worker `BRPOP`s from the same key.
+A send to many recipients is pushed with one `LPUSH` per 500 jobs, in recipient order.
 Override `key` if you run multiple independent queues against one Redis instance.
 
 ## Durable scheduling, retries & dead-letter
@@ -91,7 +92,8 @@ The dispatcher is durable, not fire-and-forget:
 
 - **Scheduled jobs survive restarts.** Delayed sends are stored in a Redis **sorted set**
   (`scheduledKey`, score = fire time); a poller moves due jobs onto the ready queue every
-  `pollIntervalMs`. A process restart no longer loses a pending `setTimeout`.
+  `pollIntervalMs`, with a script, so a worker that dies meanwhile loses none of them. (Where an ACL
+  forbids `EVAL`, it claims them one by one with `ZREM`.) A process restart no longer loses a pending `setTimeout`.
 - **Failed jobs retry, then dead-letter.** The worker delivers a job up to `maxAttempts` times
   (default `3`); a job that exhausts them is `LPUSH`ed to the **dead-letter queue** (`deadLetterKey`)
   instead of being dropped. Inspect or replay it from there.

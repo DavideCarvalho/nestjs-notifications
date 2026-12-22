@@ -5,7 +5,12 @@ import {
   notifiableRef,
 } from '@dudousxd/nestjs-notifications-core';
 import { Inject, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
-import type { NotificationOwnerRef, NotificationStore, StoredNotification } from './interfaces';
+import type {
+  NotificationOwnerRef,
+  NotificationStore,
+  StoredNotification,
+  TenantMatch,
+} from './interfaces';
 import { type OffsetPage, type OffsetPageMeta, offsetPage } from './list-api';
 import { READ_SYNC_PUBLISHER, type ReadSyncPublisher } from './read-sync';
 import { type InboxScope, inboxScope, readTenancy, type TenancyOption } from './tenancy';
@@ -118,6 +123,16 @@ export class NotificationsQueryService implements ScopedNotificationsQuery {
   /** Resolve the tenant scope of one call: the explicit tenant, else the context's (when on). */
   private scopeOf(explicit: string | undefined): InboxScope {
     return inboxScope(explicit, readTenancy(this.tenancy ?? 'inherit', this.contextAccessor));
+  }
+
+  /** Whether the store can apply the scope in its query, so nothing is filtered in memory. */
+  private pushable(scope: InboxScope): boolean {
+    return !scope.visible || this.store.matchesTenants === true;
+  }
+
+  /** The `tenantId` to read with: a {@link TenantMatch} only for a store that takes one. */
+  private tenantOf(scope: InboxScope): string | TenantMatch | undefined {
+    return this.store.matchesTenants === true ? (scope.match ?? scope.tenant) : scope.tenant;
   }
 
   all(
@@ -320,7 +335,7 @@ export class NotificationsQueryService implements ScopedNotificationsQuery {
     const scope = this.scopeOf(explicitTenant);
     const ref = this.refOf(target);
     return keep(
-      await this.store.getForNotifiable(ref.type, String(ref.id), scope.tenant, types),
+      await this.store.getForNotifiable(ref.type, String(ref.id), this.tenantOf(scope), types),
       scope,
     );
   }
@@ -332,7 +347,10 @@ export class NotificationsQueryService implements ScopedNotificationsQuery {
   ): Promise<StoredNotification[]> {
     const scope = this.scopeOf(explicitTenant);
     const ref = this.refOf(target);
-    return keep(await this.store.getUnread(ref.type, String(ref.id), scope.tenant, types), scope);
+    return keep(
+      await this.store.getUnread(ref.type, String(ref.id), this.tenantOf(scope), types),
+      scope,
+    );
   }
 
   private async paginateScoped(
@@ -347,12 +365,12 @@ export class NotificationsQueryService implements ScopedNotificationsQuery {
 
     // Push limit/offset down into the store when it supports it — scales to large feeds. A scope
     // the store predicate can't express (rows with no tenant) takes the in-memory path below.
-    if (this.store.paginateForNotifiable && !scope.visible) {
+    if (this.store.paginateForNotifiable && this.pushable(scope)) {
       const ref = this.refOf(target);
       const { items, total } = await this.store.paginateForNotifiable(ref.type, String(ref.id), {
         limit: safeSize,
         offset,
-        tenantId: scope.tenant,
+        tenantId: scope.match ?? scope.tenant,
         types,
       });
       return offsetPage(items, { total, page: safePage, size: safeSize });
@@ -373,9 +391,9 @@ export class NotificationsQueryService implements ScopedNotificationsQuery {
     types?: string[],
   ): Promise<number> {
     const scope = this.scopeOf(explicitTenant);
-    if (this.store.countUnread && !scope.visible) {
+    if (this.store.countUnread && this.pushable(scope)) {
       const ref = this.refOf(target);
-      return this.store.countUnread(ref.type, String(ref.id), scope.tenant, types);
+      return this.store.countUnread(ref.type, String(ref.id), scope.match ?? scope.tenant, types);
     }
     return (await this.unreadScoped(target, explicitTenant, types)).length;
   }
@@ -386,12 +404,12 @@ export class NotificationsQueryService implements ScopedNotificationsQuery {
   ): Promise<void> {
     const scope = this.scopeOf(explicitTenant);
     const ref = this.refOf(target);
-    if (scope.visible) {
+    if (!this.pushable(scope)) {
       // The store's bulk update can't express "rows with no tenant": mark the visible rows one by one.
       const unread = keep(await this.store.getUnread(ref.type, String(ref.id)), scope);
       for (const row of unread) await this.store.markAsRead(row.id);
     } else {
-      await this.store.markAllAsRead(ref.type, String(ref.id), scope.tenant);
+      await this.store.markAllAsRead(ref.type, String(ref.id), scope.match ?? scope.tenant);
     }
     // notificationId: null signals "all read" to the other devices. Published under the explicit
     // tenant only, the key the SSE channel delivers under.

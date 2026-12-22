@@ -11,13 +11,17 @@ import { entityInSchema } from './schema-name';
  * decorator metadata).
  *
  * The `(notifiableType, notifiableId, createdAt)` index backs the inbox reads (`WHERE
- * notifiable_type = ? AND notifiable_id = ? … ORDER BY created_at DESC`) and the unread count. Two
+ * notifiable_type = ? AND notifiable_id = ? … ORDER BY created_at DESC`); the `readAt` one backs the unread count. Two
  * 255-char utf8mb4 keys plus a `datetime(3)` stay under MySQL's 3072-byte index limit.
  */
 @Entity({ tableName: 'notifications', repository: () => NotificationRepository })
 @Index({
   name: 'notifications_notifiable_idx',
   properties: ['notifiableType', 'notifiableId', 'createdAt'],
+})
+@Index({
+  name: 'notifications_unread_idx',
+  properties: ['notifiableType', 'notifiableId', 'readAt'],
 })
 export class NotificationEntity {
   @PrimaryKey({ type: 'string' })

@@ -13,6 +13,7 @@ import {
 } from '@dudousxd/nestjs-notifications-core';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type { DatabaseNotification, NewStoredNotification, NotificationStore } from './interfaces';
+import { SendBatch } from './send-batch';
 import { readTenancy, sendTenancyOption, stampTenantId, type TenancyOption } from './tenancy';
 import { DATABASE_TENANCY, NOTIFICATION_STORE } from './tokens';
 
@@ -27,6 +28,8 @@ export const Database = createChannel('database');
 export class DatabaseChannel implements ChannelDriver {
   readonly channel = 'database';
   private readonly logger = new Logger('Notifications');
+  /** The rows of each running send, dropped with the send. */
+  private readonly batches = new WeakMap<object, SendBatch>();
 
   constructor(
     @Inject(NOTIFICATION_STORE)
@@ -86,6 +89,14 @@ export class DatabaseChannel implements ChannelDriver {
     }
 
     // Return the stored row so it flows into afterSending() and the SendResult.
+    if (context?.batch && SendBatch.supports(this.store)) {
+      let batch = this.batches.get(context.batch);
+      if (!batch) {
+        batch = new SendBatch(this.store);
+        this.batches.set(context.batch, batch);
+      }
+      return batch.save(input);
+    }
     return this.store.save(input);
   }
 

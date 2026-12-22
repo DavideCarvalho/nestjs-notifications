@@ -138,4 +138,38 @@ describe('RedisNotificationWorker scheduled poller', () => {
 
     expect(lpush).not.toHaveBeenCalled();
   });
+
+  const poller = () =>
+    new RedisNotificationWorker(
+      serializer(),
+      { run: vi.fn() } as unknown as ChannelRunner,
+      options,
+    );
+
+  it('moves due jobs with the script until a batch comes back short', async () => {
+    const run = vi.fn().mockResolvedValueOnce(200).mockResolvedValueOnce(12);
+    const zrangebyscore = vi.fn();
+    await poller().promoteDue({ eval: run, zrangebyscore } as unknown as Redis, 1000);
+    expect(run).toHaveBeenCalledTimes(2);
+    expect(run.mock.calls[0]?.slice(1)).toEqual([2, DEFAULT_SCHEDULED_KEY, DEFAULT_KEY, 1000, 200]);
+    expect(zrangebyscore).not.toHaveBeenCalled();
+  });
+
+  it('claims jobs one by one where scripts are refused, and surfaces other errors', async () => {
+    const worker = poller();
+    const refused = vi.fn().mockRejectedValue(new Error("NOPERM can't run 'eval'"));
+    const lpush = vi.fn().mockResolvedValue(1);
+    const connection = {
+      eval: refused,
+      zrangebyscore: vi.fn().mockResolvedValue(['p1']),
+      zrem: vi.fn().mockResolvedValue(1),
+      lpush,
+    } as unknown as Redis;
+    await worker.promoteDue(connection, 1000);
+    await worker.promoteDue(connection, 1000);
+    expect(refused).toHaveBeenCalledTimes(1);
+    expect(lpush).toHaveBeenCalledTimes(2);
+    const down = { eval: vi.fn().mockRejectedValue(new Error('ECONNRESET')) } as unknown as Redis;
+    await expect(poller().promoteDue(down, 1000)).rejects.toThrow('ECONNRESET');
+  });
 });

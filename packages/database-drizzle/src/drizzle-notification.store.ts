@@ -2,14 +2,28 @@ import { randomUUID } from 'node:crypto';
 import type {
   NewStoredNotification,
   NotificationOwnerRef,
+  NotificationRow,
   NotificationStore,
   PaginatedStoredNotifications,
   PaginateForNotifiableOptions,
   StoredNotification,
+  TenantMatch,
   UpsertStoredNotification,
 } from '@dudousxd/nestjs-notifications-database';
 import { Inject, Injectable, Optional } from '@nestjs/common';
-import { and, count, desc, eq, inArray, isNotNull, isNull, lte, type SQL, sql } from 'drizzle-orm';
+import {
+  and,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  or,
+  type SQL,
+  sql,
+} from 'drizzle-orm';
 import {
   type NotificationTables,
   notificationsSchemaDdl,
@@ -53,6 +67,8 @@ function toStored(row: Row): StoredNotification {
  */
 @Injectable()
 export class DrizzleNotificationStore implements NotificationStore {
+  /** Off in a subclass, whose overrides may only know a plain `tenantId`; set it there to opt in. */
+  readonly matchesTenants: boolean = this.constructor === DrizzleNotificationStore;
   private readonly table: NotificationTables['notifications'];
 
   constructor(
@@ -69,16 +85,24 @@ export class DrizzleNotificationStore implements NotificationStore {
   private scope(
     notifiableType: string,
     notifiableId: string,
-    tenantId?: string,
+    tenantId?: string | TenantMatch,
     types?: string[],
   ): SQL {
     const t = this.table;
     return and(
       eq(t.notifiableType, notifiableType),
       eq(t.notifiableId, notifiableId),
-      tenantId !== undefined ? eq(t.tenantId, tenantId) : undefined,
+      this.tenantIs(tenantId),
       types !== undefined && types.length > 0 ? inArray(t.type, types) : undefined,
     ) as SQL;
+  }
+
+  private tenantIs(tenant: string | TenantMatch | undefined): SQL | undefined {
+    const column = this.table.tenantId;
+    if (tenant === undefined) return undefined;
+    if (typeof tenant === 'string') return eq(column, tenant);
+    if (tenant.id === null) return isNull(column);
+    return tenant.orNull ? or(eq(column, tenant.id), isNull(column)) : eq(column, tenant.id);
   }
 
   /** Ownership predicate for the scoped mutations; an absent `tenantId` matches any tenant. */
@@ -111,6 +135,23 @@ export class DrizzleNotificationStore implements NotificationStore {
     return toStored(row as Row);
   }
 
+  async insertMany(rows: NotificationRow[]): Promise<StoredNotification[]> {
+    const stored = await this.db
+      .insert(this.table)
+      .values(
+        rows.map((row) => ({
+          ...row,
+          tenantId: row.tenantId ?? null,
+          causerType: row.causerType ?? null,
+          causerId: row.causerId ?? null,
+          traceId: row.traceId ?? null,
+          readAt: null,
+        })),
+      )
+      .returning();
+    return stored.map((row) => toStored(row as Row));
+  }
+
   async markAsRead(id: string): Promise<void> {
     const now = new Date();
     await this.db
@@ -122,7 +163,7 @@ export class DrizzleNotificationStore implements NotificationStore {
   async markAllAsRead(
     notifiableType: string,
     notifiableId: string,
-    tenantId?: string,
+    tenantId?: string | TenantMatch,
   ): Promise<void> {
     const now = new Date();
     await this.db
@@ -134,7 +175,7 @@ export class DrizzleNotificationStore implements NotificationStore {
   async getForNotifiable(
     notifiableType: string,
     notifiableId: string,
-    tenantId?: string,
+    tenantId?: string | TenantMatch,
     types?: string[],
   ): Promise<StoredNotification[]> {
     const rows = await this.db
@@ -148,7 +189,7 @@ export class DrizzleNotificationStore implements NotificationStore {
   async getUnread(
     notifiableType: string,
     notifiableId: string,
-    tenantId?: string,
+    tenantId?: string | TenantMatch,
     types?: string[],
   ): Promise<StoredNotification[]> {
     const rows = await this.db
@@ -164,7 +205,7 @@ export class DrizzleNotificationStore implements NotificationStore {
   async countUnread(
     notifiableType: string,
     notifiableId: string,
-    tenantId?: string,
+    tenantId?: string | TenantMatch,
     types?: string[],
   ): Promise<number> {
     const [totals] = await this.db

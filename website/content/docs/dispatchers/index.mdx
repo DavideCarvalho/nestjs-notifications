@@ -96,7 +96,8 @@ guards have run for every recipient:
 
 - If the dispatcher implements `dispatchMany(jobs)`, it gets every job of the send in one call, in
   recipient order. Implement it in a custom dispatcher when the transport has a bulk enqueue (the
-  [BullMQ dispatcher](/docs/dispatchers/bullmq) does, with `addBulk`).
+  [BullMQ](/docs/dispatchers/bullmq) and [Redis](/docs/dispatchers/redis) dispatchers do). A job it
+  can't enqueue shouldn't keep the others out: enqueue the rest, then throw.
 - Otherwise each job goes through `dispatch(job)`, at most 50 calls at a time.
 
 ## Choosing a dispatcher

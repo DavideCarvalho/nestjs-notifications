@@ -7,7 +7,7 @@ import { TypeOrmNotificationStore } from './typeorm-notification.store';
 function makeRepo() {
   return {
     create: vi.fn((input: Partial<NotificationEntity>) => input as NotificationEntity),
-    save: vi.fn(async (entity: NotificationEntity) => ({
+    insert: vi.fn(async (entity: NotificationEntity) => ({
       ...entity,
       createdAt: new Date('2026-01-01T00:00:00Z'),
       updatedAt: new Date('2026-01-01T00:00:00Z'),
@@ -33,7 +33,7 @@ describe('TypeOrmNotificationStore', () => {
     expect(repo.create).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'InvoicePaid', readAt: null }),
     );
-    expect(repo.save).toHaveBeenCalled();
+    expect(repo.insert).toHaveBeenCalled();
     expect(result.id).toEqual(expect.any(String));
     expect(result.type).toBe('InvoicePaid');
     expect(result.notifiableType).toBe('User');
