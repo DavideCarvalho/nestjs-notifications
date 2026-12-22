@@ -188,10 +188,10 @@ Nested tenants, families and `required` need `@dudousxd/nestjs-context` 2.1 or l
 context ignores them and scopes by the flat tenant.
 
 <Callout type="info">
-  Rows with no tenant are filtered in memory rather than in the store query, so with
-  `nullRows: 'shared'`, or for a request with no tenant, `paginate` and `unreadCount` load the
-  notifiable's rows before slicing or counting, and `markAllAsRead` loads the unread rows and marks
-  the visible ones one by one.
+  Every bundled store filters rows with no tenant in its query. A custom store without
+  [`matchesTenants`](/docs/channels/database) can't: with `nullRows: 'shared'`, or for a request with
+  no tenant, `paginate` and `unreadCount` then load the notifiable's rows before slicing or counting,
+  and `markAllAsRead` loads the unread rows and marks the visible ones one by one.
 </Callout>
 
 ## Per-tenant channel config

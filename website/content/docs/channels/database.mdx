@@ -136,6 +136,7 @@ feed:
 | Method | Returns | Description |
 | --- | --- | --- |
 | `save(notification)` | `Promise<StoredNotification>` | Persist a new row (the channel calls this). |
+| `insertMany(rows)` | `Promise<StoredNotification[]>` | Optional. Insert complete rows (id and dates included) in one atomic statement. With `findById`, an inline send to many recipients writes its rows in batches of up to 50 instead of one `save()` each. If a batch fails, its rows are checked by id and written one by one, so only a refused row fails its recipient. |
 | `markAsRead(id)` | `Promise<void>` | Mark one notification read. |
 | `markAllAsRead(notifiableType, notifiableId)` | `Promise<void>` | Mark every unread row for a notifiable read. |
 | `getForNotifiable(notifiableType, notifiableId, types?)` | `Promise<StoredNotification[]>` | All notifications for a notifiable, newest first. Optional `types: string[]` restricts to matching `type` values. |
@@ -145,6 +146,10 @@ feed:
 | `markAsReadOwned(id, owner)` | `Promise<boolean>` | Optional. Mark one read only when it belongs to `owner`; `true` when a row matched, including an already-read one. |
 | `findById(id)` | `Promise<StoredNotification \| null>` | Optional. Fetch one row — the ownership fallback when the two scoped mutations are absent. |
 | `countUnread(notifiableType, notifiableId, tenantId?, types?)` | `Promise<number>` | Optional. Count unread rows in the database (a `COUNT`, no rows loaded). `unreadCount()` uses it when present and otherwise counts the rows `getUnread` returns. |
+
+A store that sets `matchesTenants: true` also accepts `{ id: string | null, orNull?: boolean }` as
+the `tenantId` of `markAllAsRead`, `countUnread` and `paginateForNotifiable`: the rows of `id`
+(`null`: rows with no tenant), plus those with no tenant when `orNull` is set. Every bundled store does.
 
 `types` is absent or an empty array by default, matching every type (unchanged behavior) — it's
 purely additive. `PaginateForNotifiableOptions` carries the same `types?: string[]` for the
@@ -295,6 +300,7 @@ the channel that consumes it.
 
       // Backs the inbox reads and the unread count (filter by notifiable, newest first).
       @@index([notifiableType, notifiableId, createdAt])
+      @@index([notifiableType, notifiableId, readAt])
     }
     ```
 
@@ -487,16 +493,19 @@ DatabaseChannelModule.forFeature({ autoCreateSchema: false }),
   </Tab>
 </Tabs>
 
-### The inbox index
+### The inbox indexes
 
 Every adapter declares `notifications_notifiable_idx` on `(notifiable_type, notifiable_id,
-created_at)`. It serves the inbox reads (`WHERE notifiable = ? ORDER BY created_at DESC`) and the
-unread count. The tenant column is not part of it, so reads without a tenant keep the
+created_at)`. It serves the inbox reads (`WHERE notifiable = ? ORDER BY created_at DESC`). The tenant column is not part of it, so reads without a tenant keep the
 `created_at` ordering from the index.
 
-How an existing `notifications` table gets it:
+`notifications_unread_idx` on `(notifiable_type, notifiable_id, read_at)` serves the unread count,
+which then reads the index alone instead of every notification of the user, and "mark all read".
 
-- **`autoCreateSchema` on (TypeORM, MikroORM, Drizzle):** the next boot creates it. TypeORM matches
+How an existing `notifications` table gets them (the examples name the first; the second works the
+same way):
+
+- **`autoCreateSchema` on (TypeORM, MikroORM, Drizzle):** the next boot creates them. TypeORM matches
   indexes by name and only adds missing ones; MikroORM's schema fingerprint changes, so the table is
   healed once; Drizzle's `ensureSchema()` runs `CREATE INDEX IF NOT EXISTS`.
 - **TypeORM migrations:** `createNotificationsTable()` does nothing when the table exists, so add
@@ -525,7 +534,8 @@ How an existing `notifications` table gets it:
 - **MikroORM migrations:** a new migration with `this.addSql(await
   notificationsSchemaSql(this.getEntityManager()))` emits the `CREATE INDEX`, as does MikroORM's own
   `migration:create` when `NotificationEntity` is discovered.
-- **Prisma:** add the `@@index` line to the model above and run `prisma migrate dev`.
+- **Prisma:** add the `@@index` lines to the model above, `@@index([notifiableType, notifiableId, readAt])` for
+  the unread one, and run `prisma migrate dev`.
 - **Drizzle with drizzle-kit:** the index is part of `createNotificationTables()` (named
   `<table>_notifiable_idx` when you pass custom `tableNames`), so drizzle-kit migrations include it.
 
@@ -533,7 +543,7 @@ How an existing `notifications` table gets it:
   Building the index locks writes on a large table for the duration of the build (a plain
   `CREATE INDEX` on Postgres), and with `autoCreateSchema` on it runs during boot. On a big table,
   create it yourself beforehand, for example with `CREATE INDEX CONCURRENTLY` on Postgres, using the
-  same name `notifications_notifiable_idx` and your table's actual column names; the boot then finds
+  same names (`notifications_notifiable_idx`, `notifications_unread_idx`) and your table's actual column names; the boot then finds
   it and skips it.
 </Callout>
 
