@@ -9,6 +9,17 @@ import type {
 /** Rows per statement. One send runs at most 50 deliveries at once, so this is rarely reached. */
 const MAX_ROWS = 100;
 
+/** How many prototypes up from `store` the member is defined. */
+function definedAt(store: object, member: string): number {
+  let depth = 0;
+  let owner: object | null = store;
+  while (owner && !Object.hasOwn(owner, member)) {
+    owner = Object.getPrototypeOf(owner) as object | null;
+    depth += 1;
+  }
+  return depth;
+}
+
 type BatchStore = NotificationStore & Required<Pick<NotificationStore, 'insertMany' | 'findById'>>;
 
 interface Pending {
@@ -30,7 +41,12 @@ export class SendBatch {
   constructor(private readonly store: BatchStore) {}
 
   static supports(store: NotificationStore): store is BatchStore {
-    return typeof store.insertMany === 'function' && typeof store.findById === 'function';
+    return (
+      typeof store.insertMany === 'function' &&
+      typeof store.findById === 'function' &&
+      // A subclass of a bundled store with a `save()` of its own must see every row go through it.
+      definedAt(store, 'insertMany') <= definedAt(store, 'save')
+    );
   }
 
   save(input: NewStoredNotification): Promise<StoredNotification> {

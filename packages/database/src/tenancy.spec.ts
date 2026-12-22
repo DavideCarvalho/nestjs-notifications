@@ -204,6 +204,25 @@ describe('inbox tenancy: the matching matrix', () => {
     },
   );
 
+  it('a subclass of a bundled store never receives anything but a plain tenant id', async () => {
+    const seen: unknown[] = [];
+    class Audited extends InMemoryStore {
+      override async getUnread(...args: Parameters<InMemoryStore['getUnread']>) {
+        seen.push(args[2]);
+        return super.getUnread(...args);
+      }
+    }
+    const audited = new Audited();
+    await seed(audited);
+    const svc = service(audited, { nullRows: 'shared' });
+    await asTenant('org_1', async () => {
+      expect(types(await svc.unread(ref))).toEqual(['A', 'N']);
+      expect(await svc.unreadCount(ref)).toBe(2);
+    });
+    expect(seen).not.toHaveLength(0);
+    expect(seen.every((tenant) => tenant === undefined)).toBe(true);
+  });
+
   it('a row of another tenant is not found (404), never forbidden', async () => {
     const { a, b, n } = await seed(store);
     const svc = service(store);

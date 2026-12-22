@@ -76,15 +76,19 @@ function capturedColumns(input: {
 /** Prisma-backed {@link NotificationStore}. */
 @Injectable()
 export class PrismaNotificationStore implements NotificationStore {
-  readonly matchesTenants = true;
-  /** Absent when the client's delegate has no `createMany`. */
+  /** Off in a subclass, whose overrides may only know a plain `tenantId`; set it there to opt in. */
+  readonly matchesTenants: boolean = this.constructor === PrismaNotificationStore;
+  /** Absent when the client's delegate has no `createMany`, or a subclass has its own `save`. */
   readonly insertMany?: (rows: NotificationRow[]) => Promise<StoredNotification[]>;
 
   constructor(
     @Inject(PRISMA_CLIENT)
     private readonly client: PrismaNotificationClientLike,
   ) {
-    if (typeof client.notification?.createMany === 'function') {
+    if (
+      typeof client.notification?.createMany === 'function' &&
+      this.save === PrismaNotificationStore.prototype.save
+    ) {
       this.insertMany = (rows) => this.createMany(rows);
     }
   }

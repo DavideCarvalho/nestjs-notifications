@@ -67,7 +67,8 @@ function toStored(row: Row): StoredNotification {
  */
 @Injectable()
 export class DrizzleNotificationStore implements NotificationStore {
-  readonly matchesTenants = true;
+  /** Off in a subclass, whose overrides may only know a plain `tenantId`; set it there to opt in. */
+  readonly matchesTenants: boolean = this.constructor === DrizzleNotificationStore;
   private readonly table: NotificationTables['notifications'];
 
   constructor(

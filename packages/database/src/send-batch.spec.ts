@@ -96,6 +96,20 @@ describe('a send to many recipients writes its rows in batches', () => {
     }
   });
 
+  it('uses the save() a subclass overrides, for every recipient', async () => {
+    const saved: string[] = [];
+    class Encrypting extends BatchStore {
+      override async save(input: Parameters<InMemoryStore['save']>[0]) {
+        saved.push(input.notifiableId);
+        return super.save(input);
+      }
+    }
+    const store = new Encrypting();
+    await (await boot(store)).sendNow(users(3), new Welcome());
+    expect(saved.sort()).toEqual(ids(3));
+    expect(store.statements).toEqual([]);
+  });
+
   it('keeps save() for a single recipient', async () => {
     const store = new BatchStore();
     const save = vi.spyOn(store, 'save');

@@ -150,7 +150,9 @@ feed:
 A store that sets `matchesTenants: true` also accepts `{ id: string | null, orNull?: boolean }` as
 the `tenantId` of `getForNotifiable`, `getUnread`, `countUnread`, `paginateForNotifiable` and
 `markAllAsRead`: the rows of `id`
-(`null`: rows with no tenant), plus those with no tenant when `orNull` is set. Every bundled store does.
+(`null`: rows with no tenant), plus those with no tenant when `orNull` is set. Every bundled store does. A
+subclass of one doesn't until it sets `matchesTenants = true` itself, and one that overrides `save()`
+keeps getting one `save()` per recipient.
 
 `types` is absent or an empty array by default, matching every type (unchanged behavior) — it's
 purely additive. `PaginateForNotifiableOptions` carries the same `types?: string[]` for the

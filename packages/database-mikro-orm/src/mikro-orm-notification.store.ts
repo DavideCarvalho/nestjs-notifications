@@ -116,7 +116,8 @@ function toStored(row: NotificationEntity): StoredNotification {
 /** MikroORM-backed {@link NotificationStore}. */
 @Injectable()
 export class MikroOrmNotificationStore implements NotificationStore {
-  readonly matchesTenants = true;
+  /** Off in a subclass, whose overrides may only know a plain `tenantId`; set it there to opt in. */
+  readonly matchesTenants: boolean = this.constructor === MikroOrmNotificationStore;
   // MikroOrmModule provides EntityManager globally; Nest resolves it by type.
   private readonly entity: typeof NotificationEntity;
   private readonly schema: string | undefined;

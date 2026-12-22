@@ -14,7 +14,8 @@ import type {
 /** In-memory {@link NotificationStore} for tests and prototyping. Not for production. */
 @Injectable()
 export class InMemoryStore implements NotificationStore {
-  readonly matchesTenants = true;
+  /** Off in a subclass, whose overrides may only know a plain `tenantId`; set it there to opt in. */
+  readonly matchesTenants: boolean = this.constructor === InMemoryStore;
   private readonly rows = new Map<string, StoredNotification>();
 
   async save(input: NewStoredNotification): Promise<StoredNotification> {
