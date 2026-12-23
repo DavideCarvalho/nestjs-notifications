@@ -84,6 +84,7 @@ const {
   loadMore,        // fetch the next page
   markAsRead,      // (id) => optimistic, rolls back on error
   markAllAsRead,
+  dismiss,         // (id) => hide for good, even if it is updated later
   remove,          // (id) => delete
   refresh,
 } = useNotifications();
@@ -181,6 +182,19 @@ import { notificationProgress, notificationAction } from '@dudousxd/nestjs-notif
 
 See [Live / progress notifications](/docs/recipes/progress-notifications) for the producer side that
 drives the bar.
+
+### Dismissing
+
+Pass `dismissible` to give each built-in row an × that hides the notification for good:
+
+```tsx
+<Inbox dismissible />
+```
+
+With your own `renderItem`, call the `dismiss` it receives: `renderItem={(item, { dismiss }) => …}`. See
+[Read or dismissed?](/docs/recipes/progress-notifications#read-or-dismissed) for how it differs from
+marking as read. The server store has to support it: every bundled one does, Prisma with
+`dismissals: true`.
 
 Other props: `title`, `emptyState`, `onItemClick`, `className`, and `panelClassName`. The widget ships
 with minimal inline styles and no CSS framework dependency, so it inherits your app's look and you

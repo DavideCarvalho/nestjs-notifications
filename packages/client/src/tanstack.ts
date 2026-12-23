@@ -52,5 +52,6 @@ export const notificationMutations = {
     mutationFn: (id: string) => client.markAsRead(id),
   }),
   markAllAsRead: (client: NotificationsClient) => ({ mutationFn: () => client.markAllAsRead() }),
+  dismiss: (client: NotificationsClient) => ({ mutationFn: (id: string) => client.dismiss(id) }),
   remove: (client: NotificationsClient) => ({ mutationFn: (id: string) => client.remove(id) }),
 };

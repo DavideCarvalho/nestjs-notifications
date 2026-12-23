@@ -30,6 +30,9 @@
  * }
  * ```
  *
+ * To let users dismiss notifications, also add `dismissedAt DateTime?` to the model and set the
+ * store's `dismissals` option.
+ *
  * A real `PrismaClient` instance structurally satisfies
  * {@link PrismaNotificationClientLike}, so you can inject it directly.
  */
@@ -59,3 +62,15 @@ export interface PrismaNotificationClientLike {
  * {@link PrismaNotificationStore}.
  */
 export const PRISMA_CLIENT = Symbol('PRISMA_CLIENT');
+
+/** Options of {@link PrismaNotificationStore}, besides the client. */
+export interface PrismaNotificationsOptions {
+  /**
+   * Support dismissing notifications. Needs a `dismissedAt DateTime?` field on the `Notification`
+   * model: Prisma rejects a query naming a field the model lacks, so it is off by default.
+   */
+  dismissals?: boolean | undefined;
+}
+
+/** DI token for the optional {@link PrismaNotificationsOptions}. */
+export const PRISMA_NOTIFICATIONS_OPTIONS = Symbol('PRISMA_NOTIFICATIONS_OPTIONS');

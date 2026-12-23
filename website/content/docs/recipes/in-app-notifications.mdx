@@ -138,6 +138,7 @@ whatever your auth layer puts on `req.user`. The controller exposes:
 | `GET /notifications/unread/count` | `{ count }` of unread (`?filter[type]=`). |
 | `POST /notifications/:id/read` | Mark one read (only the caller's own). |
 | `POST /notifications/read-all` | Mark all read for the current user. |
+| `POST /notifications/:id/dismiss` | Hide one for good, even if it is updated later (only the caller's own). `501` when the store doesn't support it. |
 | `DELETE /notifications/:id` | Delete one (only the caller's own). |
 
 The routes follow the Aviary list API convention: `page` is
@@ -150,7 +151,7 @@ any other `sort` answers `400`.
 
 <Callout type="info">
   The controller relies on `resolveRef` to scope every route to the current user. The per-id routes
-  (`:id/read`, `DELETE :id`) are ownership-checked: a notification belonging to someone else
+  (`:id/read`, `:id/dismiss`, `DELETE :id`) are ownership-checked: a notification belonging to someone else
   responds `404` rather than `403`, so the endpoint can't be used to probe which ids exist.
   Ownership scoping is only as good as the identity `resolveRef` reads off the request, so put
   authentication in front of it — see below.

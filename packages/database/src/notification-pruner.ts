@@ -14,7 +14,7 @@ export interface PruneOptions {
   olderThan: number;
   /** How often to run the prune sweep, in milliseconds. Default `3600000` (1 hour). */
   every?: number;
-  /** Only delete notifications that have been read. Default `false` (prune by age regardless). */
+  /** Only delete notifications that have been read or dismissed. Default `false` (prune by age regardless). */
   onlyRead?: boolean;
   /** Run a sweep immediately on bootstrap, before the first interval. Default `false`. */
   runOnStartup?: boolean;

@@ -36,6 +36,7 @@ await client.unread();
 await client.unreadCount();
 await client.markAsRead(id);
 await client.markAllAsRead();
+await client.dismiss(id); // hidden for good, even if it is updated later
 await client.remove(id);
 ```
 

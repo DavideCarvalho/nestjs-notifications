@@ -119,6 +119,7 @@ describe('PrismaNotificationStore', () => {
           causerId: '9',
           traceId: null,
           readAt: null,
+          dismissedAt: null,
         },
         {
           ...row('2'),
@@ -127,6 +128,7 @@ describe('PrismaNotificationStore', () => {
           causerId: null,
           traceId: null,
           readAt: null,
+          dismissedAt: null,
         },
       ]);
     });
@@ -452,5 +454,68 @@ describe('PrismaNotificationStore ownership-scoped mutations', () => {
     expect(found?.id).toBe('n1');
     expect(notification.findMany).toHaveBeenCalledWith({ where: { id: 'n1' }, take: 1 });
     expect(await store.findById('missing')).toBeNull();
+  });
+});
+
+describe('PrismaNotificationStore dismissals', () => {
+  const build = (options?: { dismissals?: boolean }) => {
+    const made = makeClient();
+    const client = {
+      notification: { ...made.notification, upsert: vi.fn(async (args: any) => args.update) },
+    };
+    const store = new PrismaNotificationStore(
+      client as unknown as PrismaNotificationClientLike,
+      options,
+    );
+    return { store, notification: client.notification };
+  };
+
+  it('never names dismissedAt while the option is off, so a model without it keeps working', async () => {
+    const { store, notification } = build();
+    expect(store.dismiss).toBeUndefined();
+
+    await store.save({ type: 'A', notifiableType: 'User', notifiableId: '42', data: {} });
+    await store.getForNotifiable('User', '42');
+    await store.getUnread('User', '42');
+    await store.countUnread('User', '42');
+    await store.paginateForNotifiable('User', '42', { limit: 1, offset: 0 });
+    await store.upsert({
+      id: 'k',
+      type: 'A',
+      notifiableType: 'User',
+      notifiableId: '42',
+      data: {},
+    });
+    await store.prune({ before: new Date(), onlyRead: true });
+
+    const calls = Object.values(notification).flatMap((method) => method.mock.calls);
+    expect(calls.length).toBeGreaterThan(6);
+    expect(JSON.stringify(calls)).not.toContain('dismissedAt');
+  });
+
+  it('with the option on, filters dismissed rows out and dismisses by owner', async () => {
+    const { store, notification } = build({ dismissals: true });
+    await store.getUnread('User', '42');
+    expect(notification.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { ...owner, dismissedAt: null, readAt: null } }),
+    );
+
+    notification.updateMany.mockResolvedValueOnce({ count: 1 });
+    expect(await store.dismiss?.('n1', owner)).toBe(true);
+    expect(notification.updateMany).toHaveBeenCalledWith({
+      where: { id: 'n1', ...owner },
+      data: { dismissedAt: expect.any(Date) },
+    });
+  });
+
+  it('upsert() leaves readAt out of the update when renotify is false', async () => {
+    const { store, notification } = build();
+    const input = { id: 'k', type: 'A', notifiableType: 'User', notifiableId: '42', data: {} };
+    await store.upsert({ ...input, renotify: false });
+    await store.upsert(input);
+    const [quiet, loud] = notification.upsert.mock.calls.map(([args]) => args);
+    expect(quiet.update).not.toHaveProperty('readAt');
+    expect(quiet.create.readAt).toBeNull();
+    expect(loud.update.readAt).toBeNull();
   });
 });

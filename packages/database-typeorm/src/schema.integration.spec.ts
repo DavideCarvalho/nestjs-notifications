@@ -122,10 +122,10 @@ describe('TypeOrmNotificationStore.ensureSchema (integration, sqlite)', () => {
     expect(withTenant.tenantId).toBe('acme');
   });
 
-  it('self-heals the captured-context columns (causerType/causerId/traceId) added after v1', async () => {
-    // Simulate a pre-context deployment: drop the three nullable columns from a populated table.
+  it('self-heals the nullable columns (causerType/causerId/traceId/dismissedAt) added after v1', async () => {
+    // Simulate a pre-context deployment: drop the nullable columns from a populated table.
     const dropQr = dataSource.createQueryRunner();
-    for (const col of ['causerType', 'causerId', 'traceId']) {
+    for (const col of ['causerType', 'causerId', 'traceId', 'dismissedAt']) {
       expect((await dropQr.getTable('notifications'))?.findColumnByName(col)).toBeDefined();
       await dropQr.dropColumn('notifications', col);
       expect((await dropQr.getTable('notifications'))?.findColumnByName(col)).toBeUndefined();
@@ -137,7 +137,7 @@ describe('TypeOrmNotificationStore.ensureSchema (integration, sqlite)', () => {
 
     const checkQr = dataSource.createQueryRunner();
     const repaired = await checkQr.getTable('notifications');
-    for (const col of ['causerType', 'causerId', 'traceId']) {
+    for (const col of ['causerType', 'causerId', 'traceId', 'dismissedAt']) {
       expect(repaired?.findColumnByName(col)?.isNullable).toBe(true);
     }
     await checkQr.release();

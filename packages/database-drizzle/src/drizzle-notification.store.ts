@@ -51,6 +51,7 @@ function toStored(row: Row): StoredNotification {
     traceId: row.traceId ?? null,
     data: row.data,
     readAt: row.readAt ?? null,
+    dismissedAt: row.dismissedAt ?? null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -103,6 +104,19 @@ export class DrizzleNotificationStore implements NotificationStore {
     if (typeof tenant === 'string') return eq(column, tenant);
     if (tenant.id === null) return isNull(column);
     return tenant.orNull ? or(eq(column, tenant.id), isNull(column)) : eq(column, tenant.id);
+  }
+
+  /** {@link scope} without the dismissed rows: what the inbox shows. */
+  private visible(
+    notifiableType: string,
+    notifiableId: string,
+    tenantId?: string | TenantMatch,
+    types?: string[],
+  ): SQL {
+    return and(
+      this.scope(notifiableType, notifiableId, tenantId, types),
+      isNull(this.table.dismissedAt),
+    ) as SQL;
   }
 
   /** Ownership predicate for the scoped mutations; an absent `tenantId` matches any tenant. */
@@ -181,7 +195,7 @@ export class DrizzleNotificationStore implements NotificationStore {
     const rows = await this.db
       .select()
       .from(this.table)
-      .where(this.scope(notifiableType, notifiableId, tenantId, types))
+      .where(this.visible(notifiableType, notifiableId, tenantId, types))
       .orderBy(desc(this.table.createdAt));
     return rows.map(toStored);
   }
@@ -196,7 +210,7 @@ export class DrizzleNotificationStore implements NotificationStore {
       .select()
       .from(this.table)
       .where(
-        and(this.scope(notifiableType, notifiableId, tenantId, types), isNull(this.table.readAt)),
+        and(this.visible(notifiableType, notifiableId, tenantId, types), isNull(this.table.readAt)),
       )
       .orderBy(desc(this.table.createdAt));
     return rows.map(toStored);
@@ -212,7 +226,7 @@ export class DrizzleNotificationStore implements NotificationStore {
       .select({ total: count() })
       .from(this.table)
       .where(
-        and(this.scope(notifiableType, notifiableId, tenantId, types), isNull(this.table.readAt)),
+        and(this.visible(notifiableType, notifiableId, tenantId, types), isNull(this.table.readAt)),
       );
     return Number(totals?.total ?? 0);
   }
@@ -241,6 +255,16 @@ export class DrizzleNotificationStore implements NotificationStore {
     return rows.length > 0;
   }
 
+  async dismiss(id: string, owner?: NotificationOwnerRef): Promise<boolean> {
+    const now = new Date();
+    const rows = await this.db
+      .update(this.table)
+      .set({ dismissedAt: now, updatedAt: now })
+      .where(owner ? this.owned(id, owner) : eq(this.table.id, id))
+      .returning({ id: this.table.id });
+    return rows.length > 0;
+  }
+
   async findById(id: string): Promise<StoredNotification | null> {
     const [row] = await this.db.select().from(this.table).where(eq(this.table.id, id)).limit(1);
     return row ? toStored(row) : null;
@@ -251,7 +275,7 @@ export class DrizzleNotificationStore implements NotificationStore {
     notifiableId: string,
     options: PaginateForNotifiableOptions,
   ): Promise<PaginatedStoredNotifications> {
-    const where = this.scope(notifiableType, notifiableId, options.tenantId, options.types);
+    const where = this.visible(notifiableType, notifiableId, options.tenantId, options.types);
     const [rows, [totals]] = await Promise.all([
       this.db
         .select()
@@ -268,7 +292,8 @@ export class DrizzleNotificationStore implements NotificationStore {
   /**
    * Atomic insert-or-update by the caller-controlled id (`INSERT ... ON CONFLICT (id) DO UPDATE`):
    * an existing row gets the new type/data/notifiable/tenant/causer, `updated_at = now` and
-   * `read_at` reset to null (an update is a fresh, unread event); `created_at` is preserved.
+   * `read_at` reset to null (an update is a fresh, unread event) unless `renotify` is `false`;
+   * `created_at` and `dismissed_at` are preserved.
    */
   async upsert(input: UpsertStoredNotification): Promise<StoredNotification> {
     const now = new Date();
@@ -281,13 +306,15 @@ export class DrizzleNotificationStore implements NotificationStore {
       causerId: input.causerId ?? null,
       traceId: input.traceId ?? null,
       data: input.data,
-      readAt: null,
       updatedAt: now,
     };
     const [row] = await this.db
       .insert(this.table)
-      .values({ id: input.id, ...values, createdAt: now })
-      .onConflictDoUpdate({ target: this.table.id, set: values })
+      .values({ id: input.id, ...values, readAt: null, createdAt: now })
+      .onConflictDoUpdate({
+        target: this.table.id,
+        set: input.renotify === false ? values : { ...values, readAt: null },
+      })
       .returning();
     return toStored(row as Row);
   }
@@ -298,7 +325,9 @@ export class DrizzleNotificationStore implements NotificationStore {
       .where(
         and(
           lte(this.table.createdAt, options.before),
-          options.onlyRead ? isNotNull(this.table.readAt) : undefined,
+          options.onlyRead
+            ? or(isNotNull(this.table.readAt), isNotNull(this.table.dismissedAt))
+            : undefined,
         ),
       )
       .returning({ id: this.table.id });

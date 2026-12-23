@@ -116,6 +116,7 @@ interface StoredNotification {
   notifiableId: string;    // reference id
   data: Record<string, unknown>; // what toDatabase() returned
   readAt: Date | null;
+  dismissedAt?: Date | null; // hidden from the inbox for good
   createdAt: Date;
   updatedAt: Date;
 }
@@ -298,6 +299,7 @@ the channel that consumes it.
       data           Json
       tenantId       String?
       readAt         DateTime?
+      dismissedAt    DateTime? // only for `dismissals: true`
       createdAt      DateTime  @default(now())
       updatedAt      DateTime  @updatedAt
 
@@ -322,6 +324,10 @@ the channel that consumes it.
     })
     export class AppModule {}
     ```
+
+    To let users dismiss notifications, keep the `dismissedAt` field and pass
+    `forRoot({ client: prisma, dismissals: true })`. It is opt-in because Prisma rejects a query naming
+    a field your model lacks; without it `dismiss()` answers `501`.
 
     `PrismaNotificationStoreModule.forRoot({ client })` binds the client to the `PRISMA_CLIENT` token
     and `PrismaNotificationStore` to `NOTIFICATION_STORE`. If you already provide `PRISMA_CLIENT`

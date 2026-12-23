@@ -15,6 +15,7 @@ import type {
  * - `GET    {baseUrl}notifications/unread/count?filter[type]` → `{ count }`
  * - `POST   {baseUrl}notifications/:id/read`
  * - `POST   {baseUrl}notifications/read-all`
+ * - `POST   {baseUrl}notifications/:id/dismiss`
  * - `DELETE {baseUrl}notifications/:id`
  *
  * ```ts
@@ -98,6 +99,11 @@ export class NotificationsClient {
   /** Mark every notification for the current notifiable as read. */
   async markAllAsRead(): Promise<void> {
     await this.request<void>('POST', `${this.path}/read-all`);
+  }
+
+  /** Hide a single notification for good: later updates to it don't bring it back. */
+  async dismiss(id: string): Promise<void> {
+    await this.request<void>('POST', `${this.path}/${encodeURIComponent(id)}/dismiss`);
   }
 
   /** Delete a single notification. */

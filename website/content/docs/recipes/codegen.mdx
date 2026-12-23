@@ -83,6 +83,7 @@ doesn't discover them, so a mismatch produces a client that calls the wrong URL.
 <Callout type="info">
   The injected inbox routes mirror `createNotificationsController` exactly: `GET {path}`,
   `GET {path}/unread`, `GET {path}/unread/count`, `POST {path}/:id/read`, `POST {path}/read-all`,
+  `POST {path}/:id/dismiss`,
   `DELETE {path}/:id`. The `list` query accepts `page` / `size` / `sort` (`-createdAt` only) /
   `filter[type]` (one type or a list) and returns the offset list envelope `{ data, meta }`;
   `unread` returns `{ data }`. To page with the generated `infiniteQueryOptions`, pass the

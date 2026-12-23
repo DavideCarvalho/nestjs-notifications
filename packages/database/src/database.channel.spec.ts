@@ -56,6 +56,22 @@ describe('DatabaseChannel upsert routing', () => {
     expect(arg.data).toEqual({ progress: 50 });
   });
 
+  it('passes renotify() on, and leaves it out when the notification has none', async () => {
+    class QuietProgress extends ProgressNotification {
+      renotify() {
+        return false;
+      }
+    }
+    const upsert = vi.fn().mockResolvedValue({ id: 'file-export:42' });
+    const channel = new DatabaseChannel({ upsert } as unknown as NotificationStore);
+
+    await channel.send(user, new QuietProgress('42'));
+    await channel.send(user, new ProgressNotification('42'));
+
+    expect(upsert.mock.calls[0]?.[0].renotify).toBe(false);
+    expect(upsert.mock.calls[1]?.[0]).not.toHaveProperty('renotify');
+  });
+
   it('falls back to save() when the store has no upsert()', async () => {
     const store = { save: vi.fn().mockResolvedValue({ id: 'x' }) } as unknown as NotificationStore;
     const channel = new DatabaseChannel(store);

@@ -10,8 +10,13 @@ import type {
   TenantMatch,
   UpsertStoredNotification,
 } from '@dudousxd/nestjs-notifications-database';
-import { Inject, Injectable, Logger } from '@nestjs/common';
-import { PRISMA_CLIENT, type PrismaNotificationClientLike } from './prisma-client';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import {
+  PRISMA_CLIENT,
+  PRISMA_NOTIFICATIONS_OPTIONS,
+  type PrismaNotificationClientLike,
+  type PrismaNotificationsOptions,
+} from './prisma-client';
 
 /** `types` absent or empty applies no filter; otherwise an IN clause on `type`. */
 function typeFilter(types?: string[]): { type?: { in: string[] } } {
@@ -49,6 +54,7 @@ function toStored(row: any): StoredNotification {
     traceId: row.traceId ?? null,
     data: row.data,
     readAt: row.readAt ?? null,
+    dismissedAt: row.dismissedAt ?? null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -82,7 +88,27 @@ export class PrismaNotificationStore implements NotificationStore {
   constructor(
     @Inject(PRISMA_CLIENT)
     private readonly client: PrismaNotificationClientLike,
+    @Optional()
+    @Inject(PRISMA_NOTIFICATIONS_OPTIONS)
+    private readonly options: PrismaNotificationsOptions = {},
   ) {}
+
+  /** Leaves dismissed rows out; names the field only when the model is known to have it. */
+  private notDismissed(): { dismissedAt?: null } {
+    return this.options?.dismissals ? { dismissedAt: null } : {};
+  }
+
+  /** Absent unless the `dismissals` option is on. */
+  get dismiss(): ((id: string, owner?: NotificationOwnerRef) => Promise<boolean>) | undefined {
+    if (!this.options?.dismissals) return undefined;
+    return async (id, owner) => {
+      const { count } = await this.client.notification.updateMany({
+        where: { id, ...(owner ? ownerFilter(owner) : {}) },
+        data: { dismissedAt: new Date() },
+      });
+      return count > 0;
+    };
+  }
 
   /**
    * Absent when the client's delegate has no `createMany`. On the prototype, next to `save`: that is
@@ -161,6 +187,7 @@ export class PrismaNotificationStore implements NotificationStore {
         notifiableId,
         ...tenantFilter(tenantId),
         ...typeFilter(types),
+        ...this.notDismissed(),
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -179,6 +206,7 @@ export class PrismaNotificationStore implements NotificationStore {
         notifiableId,
         ...tenantFilter(tenantId),
         ...typeFilter(types),
+        ...this.notDismissed(),
         readAt: null,
       },
       orderBy: { createdAt: 'desc' },
@@ -198,6 +226,7 @@ export class PrismaNotificationStore implements NotificationStore {
         notifiableId,
         ...tenantFilter(tenantId),
         ...typeFilter(types),
+        ...this.notDismissed(),
         readAt: null,
       },
     });
@@ -242,6 +271,7 @@ export class PrismaNotificationStore implements NotificationStore {
       notifiableId,
       ...tenantFilter(options.tenantId),
       ...typeFilter(options.types),
+      ...this.notDismissed(),
     };
     const [rows, total] = await Promise.all([
       this.client.notification.findMany({
@@ -263,12 +293,11 @@ export class PrismaNotificationStore implements NotificationStore {
       tenantId: input.tenantId ?? null,
       ...capturedColumns(input),
       data: input.data,
-      readAt: null,
     };
     const row = await this.client.notification.upsert({
       where: { id: input.id },
-      create: { id: input.id, ...fields },
-      update: fields,
+      create: { id: input.id, ...fields, readAt: null },
+      update: input.renotify === false ? fields : { ...fields, readAt: null },
     });
     return toStored(row);
   }
@@ -277,10 +306,15 @@ export class PrismaNotificationStore implements NotificationStore {
     const result = await this.client.notification.deleteMany({
       where: {
         createdAt: { lte: options.before },
-        ...(options.onlyRead ? { readAt: { not: null } } : {}),
+        ...(options.onlyRead ? this.readOrDismissed() : {}),
       },
     });
     return result.count;
+  }
+
+  private readOrDismissed(): Record<string, unknown> {
+    const read = { readAt: { not: null } };
+    return this.options?.dismissals ? { OR: [read, { dismissedAt: { not: null } }] } : read;
   }
 
   /**

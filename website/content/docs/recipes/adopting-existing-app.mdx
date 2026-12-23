@@ -37,7 +37,8 @@ export class MyNotificationStore implements NotificationStore {
   async getForNotifiable(notifiableType: string, notifiableId: string, tenantId?: string): Promise<StoredNotification[]> { /* ... */ }
   async getUnread(notifiableType: string, notifiableId: string, tenantId?: string): Promise<StoredNotification[]> { /* ... */ }
   async delete(id: string): Promise<void> { /* ... */ }
-  // optional: countUnread(...) for a COUNT-backed unread badge, prune(options), ensureSchema()
+  // optional: countUnread(...) for a COUNT-backed unread badge, prune(options), ensureSchema(),
+  // dismiss(id, owner?) to hide a notification for good (then leave dismissed rows out of the reads)
 }
 
 // register it:

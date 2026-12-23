@@ -54,7 +54,7 @@ describeIfDocker('Prisma models in their own schema (@@schema) [real Postgres]',
   });
 
   runNotificationStoreContract('Prisma (postgres, @@schema)', async () => ({
-    store: new PrismaNotificationStore(prisma),
+    store: new PrismaNotificationStore(prisma, { dismissals: true }),
     reset: async () => {
       await prisma.notification.deleteMany();
     },

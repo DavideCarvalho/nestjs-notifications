@@ -63,6 +63,9 @@ export class NotificationEntity {
   @Property({ type: 'datetime', nullable: true, length: 3 })
   readAt?: Date | null;
 
+  @Property({ type: 'datetime', nullable: true, length: 3 })
+  dismissedAt?: Date | null;
+
   @Property({ type: 'datetime', length: 3 })
   createdAt!: Date;
 

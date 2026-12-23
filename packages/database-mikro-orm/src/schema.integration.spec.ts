@@ -44,6 +44,24 @@ describe('MikroOrmNotificationStore.ensureSchema (integration, sqlite)', () => {
     expect(rows[0]?.data).toEqual({ hi: true });
   });
 
+  it('adds dismissed_at to a table created without it', async () => {
+    const connection = orm.em.getConnection();
+    await connection.execute('ALTER TABLE notifications DROP COLUMN dismissed_at');
+    await connection.execute("UPDATE notifications_schema_meta SET fingerprint = 'older'");
+
+    await store.ensureSchema();
+
+    expect((await store.getForNotifiable('User', '7'))[0]?.dismissedAt).toBeNull();
+    const other = await store.save({
+      type: 'Welcome',
+      notifiableType: 'User',
+      notifiableId: '8',
+      data: {},
+    });
+    expect(await store.dismiss(other.id)).toBe(true);
+    expect(await store.getForNotifiable('User', '8')).toHaveLength(0);
+  });
+
   it('creates the inbox index, and adds it on a deployment whose schema predates it', async () => {
     const connection = orm.em.getConnection();
     const indexNames = async (): Promise<string[]> =>

@@ -375,6 +375,44 @@ describe('NotificationsQueryService ownership enforcement', () => {
     });
   });
 
+  describe('dismiss()', () => {
+    it('hides the owner’s row and answers 404 for anyone else', async () => {
+      const store = new InMemoryStore();
+      const svc = new NotificationsQueryService(store);
+      const { a } = await seed(store);
+
+      await expect(svc.dismiss(a.id, other)).rejects.toMatchObject({ status: 404 });
+      expect((await svc.all(ref)).map((row) => row.id)).toContain(a.id);
+
+      await svc.dismiss(a.id, ref);
+      expect((await svc.all(ref)).map((row) => row.id)).not.toContain(a.id);
+      expect((await store.findById(a.id))?.dismissedAt).toBeInstanceOf(Date);
+    });
+
+    it('forTenant() refuses another tenant’s row', async () => {
+      const store = new InMemoryStore();
+      const svc = new NotificationsQueryService(store);
+      const row = await store.save({
+        type: 'Scoped',
+        notifiableType: 'User',
+        notifiableId: '42',
+        tenantId: 'acme',
+        data: {},
+      });
+      await expect(svc.forTenant('globex').dismiss(row.id, ref)).rejects.toMatchObject({
+        status: 404,
+      });
+      await svc.forTenant('acme').dismiss(row.id, ref);
+      expect(await svc.all(ref)).toEqual([]);
+    });
+
+    it('answers 501 when the store cannot dismiss', async () => {
+      const store = { constructor: { name: 'OldStore' } } as unknown as NotificationStore;
+      const svc = new NotificationsQueryService(store);
+      await expect(svc.dismiss('n1', ref)).rejects.toMatchObject({ status: 501 });
+    });
+  });
+
   describe('with a store implementing only findById', () => {
     /** A store with the required methods plus findById, but no scoped mutations. */
     function findByIdOnlyStore() {

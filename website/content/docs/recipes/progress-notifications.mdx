@@ -70,12 +70,41 @@ renders the progress bar for you — or read it yourself with the `notificationP
 
 - **`databaseKey` is the row id** — namespace it so it's unique (`export:${id}`, not just `${id}`).
 - On update, `data`/`type`/`updatedAt` are refreshed, `createdAt` is preserved, and **`readAt` is reset
-  to `null`** — an update is treated as a fresh, unread event (so the bell lights up again on each
-  meaningful change). Throttle your sends if you don't want every 1% to re-notify.
+  to `null`** — an update is treated as a fresh, unread event, so the bell lights up again. Return
+  `false` from `renotify()` for the updates that shouldn't ([below](#quiet-updates)).
+- A notification the user **dismissed** stays hidden: updates still write to the row, but never bring it
+  back.
 - Omit `databaseKey` (the default) for normal insert-per-send behavior.
+
+## Quiet updates
+
+Going from 40% to 50% isn't news. Implement `renotify()` to say which updates make a read notification
+unread again:
+
+```ts title="export-progress.notification.ts"
+  // Progress ticks update the row in silence; the end result lights the bell up again.
+  renotify() {
+    return this.status !== 'running';
+  }
+```
+
+It only affects `readAt` of an existing row: the first send is always unread, and other channels
+(`sse`, `mail`, …) still deliver every send. Without the method, every update re-notifies.
+
+## Read or dismissed?
+
+| | Read | Dismissed |
+| --- | --- | --- |
+| Means | "I've seen it" | "Don't show me this again" |
+| Unread list and count | gone | gone |
+| Full list | still there | gone |
+| A later update | unread again, unless `renotify()` is `false` | stays hidden |
+
+Dismiss with `POST /notifications/:id/dismiss`, `client.dismiss(id)` or
+`NotificationsQueryService.dismiss(id, user)`. The row is kept, so its key keeps working.
 
 <Callout type="info">
   Upsert is backed by the optional `NotificationStore.upsert()`, implemented for the in-memory store
-  and the TypeORM / MikroORM / Prisma adapters. A custom store without it falls back to inserting a new
+  and the TypeORM / MikroORM / Drizzle / Prisma adapters. A custom store without it falls back to inserting a new
   row (and the channel logs a warning) — implement `upsert(notification)` to get in-place updates.
 </Callout>

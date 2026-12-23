@@ -140,5 +140,6 @@ function asStored(row: NotificationRow): StoredNotification {
     causerId: row.causerId ?? null,
     traceId: row.traceId ?? null,
     readAt: null,
+    dismissedAt: null,
   };
 }

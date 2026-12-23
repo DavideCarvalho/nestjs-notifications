@@ -57,7 +57,9 @@ export function assertSchemaOption(schema: string): void {
 
 /**
  * Runs schema DDL. A `CREATE SCHEMA IF NOT EXISTS` runs only when the schema is missing (it needs
- * the CREATE privilege even when the schema exists), and a permission error names the grant.
+ * the CREATE privilege even when the schema exists), and a permission error names the grant. An
+ * `ADD COLUMN IF NOT EXISTS` runs only when the column is missing: it locks the table even when it
+ * has nothing to add.
  */
 export async function runSchemaDdl(
   execute: (statement: string) => Promise<unknown>,
@@ -65,6 +67,15 @@ export async function runSchemaDdl(
   ddl: string[],
 ): Promise<void> {
   for (const statement of ddl) {
+    const addColumn = /^ALTER TABLE (\S+) ADD COLUMN IF NOT EXISTS "([^"]+)"/.exec(statement);
+    if (addColumn) {
+      const result = await query(
+        `SELECT 1 FROM pg_attribute WHERE attrelid = to_regclass('${addColumn[1]}') AND attname = '${addColumn[2]}' AND NOT attisdropped`,
+      );
+      const rows = Array.isArray(result) ? result : (result.rows ?? []);
+      if (rows.length === 0) await execute(statement);
+      continue;
+    }
     const create = /^CREATE SCHEMA IF NOT EXISTS "([^"]+)"$/.exec(statement);
     if (create) {
       const schema = create[1] as string;
@@ -137,6 +148,7 @@ export function createNotificationTables(opts: NotificationTablesOptions = {}) {
       traceId: varchar('trace_id', { length: 191 }),
       data: jsonb('data').$type<Record<string, unknown>>().notNull(),
       readAt: ts('read_at'),
+      dismissedAt: ts('dismissed_at'),
       createdAt: ts('created_at').notNull(),
       updatedAt: ts('updated_at').notNull(),
     },
@@ -212,8 +224,8 @@ function qualified(table: AnyTable): { name: string; ref: string; schema: string
 const TSTZ = 'timestamp(3) with time zone';
 
 /**
- * Idempotent Postgres DDL for the notifications table (`CREATE TABLE/INDEX IF NOT EXISTS`) —
- * never drops or alters. It is
+ * Idempotent Postgres DDL for the notifications table (`CREATE TABLE/INDEX IF NOT EXISTS`, plus
+ * `ADD COLUMN IF NOT EXISTS` for a table created without it) — never drops or changes a column. It is
  * what {@link DrizzleNotificationStore.ensureSchema} runs; prefer drizzle-kit when it already
  * owns your migrations.
  */
@@ -235,9 +247,11 @@ export function notificationsSchemaDdl(
       '"trace_id" varchar(191)',
       '"data" jsonb NOT NULL',
       `"read_at" ${TSTZ}`,
+      `"dismissed_at" ${TSTZ}`,
       `"created_at" ${TSTZ} NOT NULL`,
       `"updated_at" ${TSTZ} NOT NULL`,
     ].join(', ')})`,
+    `ALTER TABLE ${t.ref} ADD COLUMN IF NOT EXISTS "dismissed_at" ${TSTZ}`,
   );
   ddl.push(
     `CREATE INDEX IF NOT EXISTS ${q(`${t.name}_notifiable_idx`)} ON ${t.ref} ("notifiable_type","notifiable_id","created_at")`,

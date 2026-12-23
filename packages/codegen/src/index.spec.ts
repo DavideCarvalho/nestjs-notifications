@@ -25,6 +25,7 @@ describe('nestjsNotificationsCodegen', () => {
         'notifications.unreadCount',
         'notifications.markAsRead',
         'notifications.markAllAsRead',
+        'notifications.dismiss',
         'notifications.remove',
       ]),
     );
@@ -60,6 +61,14 @@ describe('nestjsNotificationsCodegen', () => {
     expect(read?.method).toBe('POST');
     expect(read?.path).toBe('/notifications/:id/read');
     expect(read?.params).toEqual([{ name: 'id', source: 'path' }]);
+  });
+
+  it('dismiss is POST /notifications/:id/dismiss with a path param', () => {
+    const dismiss = run(nestjsNotificationsCodegen()).find(
+      (r) => r.name === 'notifications.dismiss',
+    );
+    expect(dismiss).toMatchObject({ method: 'POST', path: '/notifications/:id/dismiss' });
+    expect(dismiss?.params).toEqual([{ name: 'id', source: 'path' }]);
   });
 
   it('honors basePath and a custom name namespace', () => {

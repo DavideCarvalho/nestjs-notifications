@@ -4,7 +4,14 @@ import {
   type NotifiableRef,
   notifiableRef,
 } from '@dudousxd/nestjs-notifications-core';
-import { Inject, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+  NotImplementedException,
+  Optional,
+} from '@nestjs/common';
 import type {
   NotificationOwnerRef,
   NotificationStore,
@@ -74,6 +81,13 @@ export interface ScopedNotificationsQuery {
    * throwing `NotFoundException` otherwise. Omit it to delete unscoped (unchanged behavior).
    */
   delete(id: string, target?: NotifiableTarget): Promise<void>;
+  /**
+   * Hide one notification from the inbox for good, keeping the row: unlike a read or deleted one, it
+   * does not come back when a later send updates it. Pass the owning `target` to enforce that it
+   * belongs to that notifiable, throwing `NotFoundException` otherwise. Throws
+   * `NotImplementedException` when the store doesn't support it.
+   */
+  dismiss(id: string, target?: NotifiableTarget): Promise<void>;
 }
 
 /**
@@ -172,6 +186,10 @@ export class NotificationsQueryService implements ScopedNotificationsQuery {
     await this.deleteScoped(id, target, undefined);
   }
 
+  async dismiss(id: string, target?: NotifiableTarget): Promise<void> {
+    await this.dismissScoped(id, target, undefined);
+  }
+
   /** Scope every read/mutation to a tenant (workspace). */
   forTenant(tenant: string): ScopedNotificationsQuery {
     return {
@@ -182,6 +200,7 @@ export class NotificationsQueryService implements ScopedNotificationsQuery {
       markAsRead: (id, target) => this.markAsReadScoped(id, target, tenant),
       markAllAsRead: (target) => this.markAllAsReadScoped(target, tenant),
       delete: (id, target) => this.deleteScoped(id, target, tenant),
+      dismiss: (id, target) => this.dismissScoped(id, target, tenant),
     };
   }
 
@@ -233,6 +252,30 @@ export class NotificationsQueryService implements ScopedNotificationsQuery {
     }
     await this.assertOwned(id, owner, 'delete');
     await this.store.delete(id);
+  }
+
+  /** Dismiss, enforcing ownership when a `target` is given. See {@link markAsReadScoped}. */
+  private async dismissScoped(
+    id: string,
+    target: NotifiableTarget | undefined,
+    explicitTenant: string | undefined,
+  ): Promise<void> {
+    if (!this.store.dismiss) {
+      throw new NotImplementedException(
+        `${this.store.constructor.name} does not support dismissing notifications: it has no dismiss().`,
+      );
+    }
+    const scope = this.scopeOf(explicitTenant);
+    if (!target) {
+      await this.assertTenantVisible(id, scope, 'dismiss');
+      await this.store.dismiss(id);
+      return;
+    }
+    const ref = this.refOf(target);
+    await this.assertVisibleForOwner(id, ref, scope);
+    if (!(await this.store.dismiss(id, this.ownerRef(ref, scope.tenant)))) {
+      throw new NotFoundException();
+    }
   }
 
   /**

@@ -60,7 +60,7 @@ describe('MikroOrmNotificationStore', () => {
 
     expect(inner.find).toHaveBeenCalledWith(
       NotificationEntity,
-      { notifiableType: 'User', notifiableId: '42', readAt: null },
+      { notifiableType: 'User', notifiableId: '42', dismissedAt: null, readAt: null },
       { orderBy: { createdAt: 'DESC' } },
     );
   });
@@ -73,7 +73,13 @@ describe('MikroOrmNotificationStore', () => {
 
     expect(inner.find).toHaveBeenCalledWith(
       NotificationEntity,
-      { notifiableType: 'User', notifiableId: '42', tenantId: 'tenant-1', readAt: null },
+      {
+        notifiableType: 'User',
+        notifiableId: '42',
+        tenantId: 'tenant-1',
+        dismissedAt: null,
+        readAt: null,
+      },
       { orderBy: { createdAt: 'DESC' } },
     );
   });
