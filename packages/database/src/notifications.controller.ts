@@ -42,6 +42,7 @@ export interface NotificationsControllerOptions {
  * - `GET /notifications/unread/count` (`?filter[type]=`), answering `{ count }`
  * - `POST /notifications/:id/read`
  * - `POST /notifications/read-all`
+ * - `POST /notifications/:id/dismiss` — hides it for good (`501` when the store can't)
  * - `DELETE /notifications/:id`
  *
  * These follow the Aviary list API: `size` defaults to 20 and is clamped to 100; the only order
@@ -52,7 +53,7 @@ export interface NotificationsControllerOptions {
  * default. A hand-written controller gets the same rules from {@link parseInboxListQuery} and
  * {@link parseInboxTypeQuery}.
  *
- * The two per-id mutations (`:id/read` and `DELETE /:id`) are scoped to the notifiable `resolveRef`
+ * The per-id mutations (`:id/read`, `:id/dismiss` and `DELETE /:id`) are scoped to the notifiable `resolveRef`
  * returns — a notification belonging to someone else responds `404`, not `403`, so the endpoint
  * can't be used to probe which ids exist.
  *
@@ -142,6 +143,12 @@ export function buildNotificationsController(
     async markAllAsRead(@Req() req: any): Promise<void> {
       const ref = await options.resolveRef(req);
       await this.notifications.markAllAsRead(ref);
+    }
+
+    @Post(':id/dismiss')
+    async dismiss(@Req() req: any, @Param('id') id: string): Promise<void> {
+      const ref = await options.resolveRef(req);
+      await this.notifications.dismiss(id, ref);
     }
 
     @Delete(':id')

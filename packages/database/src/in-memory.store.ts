@@ -31,6 +31,7 @@ export class InMemoryStore implements NotificationStore {
       traceId: input.traceId ?? null,
       data: input.data,
       readAt: null,
+      dismissedAt: null,
       createdAt: now,
       updatedAt: now,
     };
@@ -74,6 +75,7 @@ export class InMemoryStore implements NotificationStore {
       (r) =>
         r.notifiableType === notifiableType &&
         r.notifiableId === notifiableId &&
+        !r.dismissedAt &&
         matchesTenant(r, tenantId) &&
         matchesTypes(r.type, types),
     );
@@ -100,6 +102,7 @@ export class InMemoryStore implements NotificationStore {
     for (const r of this.rows.values()) {
       if (
         !r.readAt &&
+        !r.dismissedAt &&
         r.notifiableType === notifiableType &&
         r.notifiableId === notifiableId &&
         matchesTenant(r, tenantId) &&
@@ -127,6 +130,16 @@ export class InMemoryStore implements NotificationStore {
     if (!row || !ownedBy(row, owner)) return false;
     if (!row.readAt) {
       row.readAt = new Date();
+      row.updatedAt = new Date();
+    }
+    return true;
+  }
+
+  async dismiss(id: string, owner?: NotificationOwnerRef): Promise<boolean> {
+    const row = this.rows.get(id);
+    if (!row || (owner && !ownedBy(row, owner))) return false;
+    if (!row.dismissedAt) {
+      row.dismissedAt = new Date();
       row.updatedAt = new Date();
     }
     return true;
@@ -166,8 +179,9 @@ export class InMemoryStore implements NotificationStore {
       causerId: input.causerId ?? null,
       traceId: input.traceId ?? null,
       data: input.data,
-      // An update is a fresh, unread event; createdAt is preserved across updates.
-      readAt: null,
+      // An update is a fresh, unread event unless the sender opted out.
+      readAt: input.renotify === false ? (existing?.readAt ?? null) : null,
+      dismissedAt: existing?.dismissedAt ?? null,
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
     };
@@ -179,7 +193,10 @@ export class InMemoryStore implements NotificationStore {
     const cutoff = options.before.getTime();
     let deleted = 0;
     for (const [id, row] of this.rows) {
-      if (row.createdAt.getTime() <= cutoff && (!options.onlyRead || row.readAt != null)) {
+      if (
+        row.createdAt.getTime() <= cutoff &&
+        (!options.onlyRead || row.readAt != null || row.dismissedAt != null)
+      ) {
         this.rows.delete(id);
         deleted++;
       }

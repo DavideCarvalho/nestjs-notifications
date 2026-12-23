@@ -63,6 +63,7 @@ function toStored(row: NotificationEntity): StoredNotification {
     traceId: row.traceId ?? null,
     data: row.data,
     readAt: row.readAt ?? null,
+    dismissedAt: row.dismissedAt ?? null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -161,6 +162,7 @@ export class TypeOrmNotificationStore implements NotificationStore {
         notifiableId,
         ...tenantFilter(tenantId),
         ...typeFilter(types),
+        dismissedAt: IsNull(),
       },
       order: { createdAt: 'DESC' },
     });
@@ -179,6 +181,7 @@ export class TypeOrmNotificationStore implements NotificationStore {
         notifiableId,
         ...tenantFilter(tenantId),
         ...typeFilter(types),
+        dismissedAt: IsNull(),
         readAt: IsNull(),
       },
       order: { createdAt: 'DESC' },
@@ -198,6 +201,7 @@ export class TypeOrmNotificationStore implements NotificationStore {
         notifiableId,
         ...tenantFilter(tenantId),
         ...typeFilter(types),
+        dismissedAt: IsNull(),
         readAt: IsNull(),
       },
     });
@@ -222,6 +226,14 @@ export class TypeOrmNotificationStore implements NotificationStore {
     return (result.affected ?? 0) > 0;
   }
 
+  async dismiss(id: string, owner?: NotificationOwnerRef): Promise<boolean> {
+    const result = await this.repo.update(
+      { id, ...(owner ? ownerFilter(owner) : {}) },
+      { dismissedAt: new Date(), updatedAt: new Date() },
+    );
+    return (result.affected ?? 0) > 0;
+  }
+
   async findById(id: string): Promise<StoredNotification | null> {
     const row = await this.repo.findOne({ where: { id } });
     return row ? toStored(row) : null;
@@ -238,6 +250,7 @@ export class TypeOrmNotificationStore implements NotificationStore {
         notifiableId,
         ...tenantFilter(options.tenantId),
         ...typeFilter(options.types),
+        dismissedAt: IsNull(),
       },
       order: { createdAt: 'DESC' },
       skip: options.offset,
@@ -249,6 +262,7 @@ export class TypeOrmNotificationStore implements NotificationStore {
   async upsert(input: UpsertStoredNotification): Promise<StoredNotification> {
     const now = new Date();
     const existing = await this.repo.findOne({ where: { id: input.id } });
+    const keepRead = existing !== null && input.renotify === false;
     // save() upserts by primary key — updates when the row exists, inserts otherwise.
     const saved = await this.repo.save(
       this.repo.create({
@@ -261,20 +275,25 @@ export class TypeOrmNotificationStore implements NotificationStore {
         causerId: input.causerId ?? null,
         traceId: input.traceId ?? null,
         data: input.data,
-        readAt: null,
+        // save() leaves an absent column as it is, so a concurrent read or dismissal is not undone.
+        ...(keepRead ? {} : { readAt: null }),
         createdAt: existing?.createdAt ?? now,
         updatedAt: now,
       }),
     );
-    return toStored(saved);
+    return {
+      ...toStored(saved),
+      readAt: keepRead ? existing.readAt : null,
+      dismissedAt: existing?.dismissedAt ?? null,
+    };
   }
 
   async prune(options: { before: Date; onlyRead?: boolean }): Promise<number> {
-    const result = await this.repo.delete({
-      createdAt: LessThanOrEqual(options.before),
-      ...(options.onlyRead ? { readAt: Not(IsNull()) } : {}),
-    });
-    return result.affected ?? 0;
+    const createdAt = LessThanOrEqual(options.before);
+    if (!options.onlyRead) return (await this.repo.delete({ createdAt })).affected ?? 0;
+    const read = await this.repo.delete({ createdAt, readAt: Not(IsNull()) });
+    const dismissed = await this.repo.delete({ createdAt, dismissedAt: Not(IsNull()) });
+    return (read.affected ?? 0) + (dismissed.affected ?? 0);
   }
 
   /** Create the notifications table if missing (non-destructive). */

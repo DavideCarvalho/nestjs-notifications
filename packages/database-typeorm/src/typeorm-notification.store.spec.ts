@@ -51,7 +51,12 @@ describe('TypeOrmNotificationStore', () => {
     await store.getUnread('User', '42');
 
     expect(repo.find).toHaveBeenCalledWith({
-      where: { notifiableType: 'User', notifiableId: '42', readAt: IsNull() },
+      where: {
+        notifiableType: 'User',
+        notifiableId: '42',
+        dismissedAt: IsNull(),
+        readAt: IsNull(),
+      },
       order: { createdAt: 'DESC' },
     });
   });
@@ -67,6 +72,7 @@ describe('TypeOrmNotificationStore', () => {
         notifiableType: 'User',
         notifiableId: '42',
         tenantId: 'tenant-1',
+        dismissedAt: IsNull(),
         readAt: IsNull(),
       },
       order: { createdAt: 'DESC' },
@@ -90,11 +96,9 @@ describe('TypeOrmNotificationStore', () => {
     repo.delete = vi.fn(async () => ({ affected: 3 }) as never);
     const store = new TypeOrmNotificationStore(repo as unknown as Repository<NotificationEntity>);
 
-    const deleted = await store.prune({ before: new Date('2026-01-01T00:00:00Z'), onlyRead: true });
+    const deleted = await store.prune({ before: new Date('2026-01-01T00:00:00Z') });
 
-    expect(repo.delete).toHaveBeenCalledWith(
-      expect.objectContaining({ createdAt: expect.anything(), readAt: expect.anything() }),
-    );
+    expect(repo.delete).toHaveBeenCalledExactlyOnceWith({ createdAt: expect.anything() });
     expect(deleted).toBe(3);
   });
 });

@@ -26,6 +26,7 @@ import { NotificationBell } from './NotificationBell';
 /** Render-prop context handed to a custom `renderItem`. */
 export interface RenderItemContext {
   markAsRead: (id: string) => void;
+  dismiss: (id: string) => void;
   remove: (id: string) => void;
 }
 
@@ -49,6 +50,11 @@ export interface InboxProps {
   title?: string;
   /** Mark a notification read when its row is clicked. Default `true`. */
   markReadOnClick?: boolean;
+  /**
+   * Show a dismiss button on the built-in rows: it hides the notification for good. Needs a store that
+   * supports it (else the server answers `501`). Default `false`; ignored with `renderItem`.
+   */
+  dismissible?: boolean;
   /** Called when a row is clicked (after optional mark-as-read). */
   onItemClick?: (item: NotificationItem) => void;
   className?: string;
@@ -97,6 +103,18 @@ const styles: Record<string, CSSProperties> = {
     padding: '12px 16px',
     borderBottom: '1px solid #f8fafc',
     boxSizing: 'border-box',
+  },
+  rowTop: { display: 'flex', alignItems: 'flex-start', gap: 8 },
+  dismiss: {
+    border: 'none',
+    background: 'transparent',
+    color: '#9ca3af',
+    fontSize: 16,
+    lineHeight: 1,
+    cursor: 'pointer',
+    padding: 4,
+    margin: '-4px -4px 0 0',
+    flexShrink: 0,
   },
   rowUnread: { background: '#eff6ff' },
   rowMain: {
@@ -189,6 +207,7 @@ export function Inbox({
   emptyState,
   title = 'Notifications',
   markReadOnClick = true,
+  dismissible = false,
   onItemClick,
   className,
   style,
@@ -212,6 +231,7 @@ export function Inbox({
     loadMore,
     markAsRead,
     markAllAsRead,
+    dismiss,
     remove,
     refresh,
   } = useNotifications({ ...hookOptions, size });
@@ -243,6 +263,17 @@ export function Inbox({
       void markAsRead(id).then(() => refreshCount());
     },
     [markAsRead, refreshCount],
+  );
+
+  const handleDismiss = useCallback(
+    (id: string) => {
+      // A failure is already in `error`, and the row is back in the list.
+      void dismiss(id).then(
+        () => refreshCount(),
+        () => {},
+      );
+    },
+    [dismiss, refreshCount],
   );
 
   const handleRemove = useCallback(
@@ -294,9 +325,17 @@ export function Inbox({
               {notifications.map((item) => (
                 <li key={item.id}>
                   {renderItem ? (
-                    renderItem(item, { markAsRead: handleMarkAsRead, remove: handleRemove })
+                    renderItem(item, {
+                      markAsRead: handleMarkAsRead,
+                      dismiss: handleDismiss,
+                      remove: handleRemove,
+                    })
                   ) : (
-                    <DefaultRow item={item} onClick={() => handleItemClick(item)} />
+                    <DefaultRow
+                      item={item}
+                      onClick={() => handleItemClick(item)}
+                      onDismiss={dismissible ? () => handleDismiss(item.id) : undefined}
+                    />
                   )}
                 </li>
               ))}
@@ -326,29 +365,42 @@ export function Inbox({
 interface DefaultRowProps {
   item: NotificationItem;
   onClick: () => void;
+  onDismiss: (() => void) | undefined;
 }
 
-function DefaultRow({ item, onClick }: DefaultRowProps) {
+function DefaultRow({ item, onClick, onDismiss }: DefaultRowProps) {
   const unread = isUnread(item);
   const body = notificationBody(item);
   const progress = notificationProgress(item);
   const action = notificationAction(item);
   return (
     <div style={{ ...styles.row, ...(unread ? styles.rowUnread : null) }}>
-      <button type="button" onClick={onClick} style={styles.rowMain}>
-        {unread ? (
-          <span style={styles.dot} aria-hidden="true" />
-        ) : (
-          <span style={styles.dotSpacer} />
-        )}
-        <span style={styles.rowBody}>
-          <span style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={styles.rowTitle}>{notificationTitle(item)}</span>
-            <span style={styles.rowTime}>{formatRelativeTime(item.createdAt)}</span>
+      <div style={styles.rowTop}>
+        <button type="button" onClick={onClick} style={styles.rowMain}>
+          {unread ? (
+            <span style={styles.dot} aria-hidden="true" />
+          ) : (
+            <span style={styles.dotSpacer} />
+          )}
+          <span style={styles.rowBody}>
+            <span style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span style={styles.rowTitle}>{notificationTitle(item)}</span>
+              <span style={styles.rowTime}>{formatRelativeTime(item.createdAt)}</span>
+            </span>
+            {body ? <span style={styles.rowText}>{body}</span> : null}
           </span>
-          {body ? <span style={styles.rowText}>{body}</span> : null}
-        </span>
-      </button>
+        </button>
+        {onDismiss ? (
+          <button
+            type="button"
+            aria-label={`Dismiss ${notificationTitle(item)}`}
+            onClick={onDismiss}
+            style={styles.dismiss}
+          >
+            ×
+          </button>
+        ) : null}
+      </div>
       {progress != null ? (
         <div
           style={styles.progressTrack}

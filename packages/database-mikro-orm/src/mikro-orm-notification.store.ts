@@ -108,6 +108,7 @@ function toStored(row: NotificationEntity): StoredNotification {
     traceId: row.traceId ?? null,
     data: row.data,
     readAt: row.readAt ?? null,
+    dismissedAt: row.dismissedAt ?? null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -152,6 +153,7 @@ export class MikroOrmNotificationStore implements NotificationStore {
       traceId: row.traceId ?? null,
       data: row.data,
       readAt: null,
+      dismissedAt: null,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     }));
@@ -207,6 +209,7 @@ export class MikroOrmNotificationStore implements NotificationStore {
         notifiableId,
         ...(tenantFilter(tenantId) as object),
         ...typeFilter(types),
+        dismissedAt: null,
       },
       { orderBy: { createdAt: 'DESC' } },
     );
@@ -226,6 +229,7 @@ export class MikroOrmNotificationStore implements NotificationStore {
         notifiableId,
         ...(tenantFilter(tenantId) as object),
         ...typeFilter(types),
+        dismissedAt: null,
         readAt: null,
       },
       { orderBy: { createdAt: 'DESC' } },
@@ -244,6 +248,7 @@ export class MikroOrmNotificationStore implements NotificationStore {
       notifiableId,
       ...(tenantFilter(tenantId) as object),
       ...typeFilter(types),
+      dismissedAt: null,
       readAt: null,
     });
   }
@@ -271,6 +276,15 @@ export class MikroOrmNotificationStore implements NotificationStore {
     return affected > 0;
   }
 
+  async dismiss(id: string, owner?: NotificationOwnerRef): Promise<boolean> {
+    const affected = await this.em.nativeUpdate(
+      this.entity,
+      { id, ...(owner ? ownerFilter(owner) : {}) },
+      { dismissedAt: new Date() },
+    );
+    return affected > 0;
+  }
+
   async findById(id: string): Promise<StoredNotification | null> {
     const row = await this.em.fork().findOne(this.entity, { id });
     return row ? toStored(row) : null;
@@ -288,6 +302,7 @@ export class MikroOrmNotificationStore implements NotificationStore {
         notifiableId,
         ...(tenantFilter(options.tenantId) as object),
         ...typeFilter(options.types),
+        dismissedAt: null,
       },
       { orderBy: { createdAt: 'DESC' }, limit: options.limit, offset: options.offset },
     );
@@ -307,7 +322,7 @@ export class MikroOrmNotificationStore implements NotificationStore {
       existing.causerId = input.causerId ?? null;
       existing.traceId = input.traceId ?? null;
       existing.data = input.data;
-      existing.readAt = null;
+      if (input.renotify !== false) existing.readAt = null;
       existing.updatedAt = now;
       await em.persist(existing).flush();
       return toStored(existing);
@@ -333,7 +348,9 @@ export class MikroOrmNotificationStore implements NotificationStore {
   async prune(options: { before: Date; onlyRead?: boolean }): Promise<number> {
     return this.em.nativeDelete(this.entity, {
       createdAt: { $lte: options.before },
-      ...(options.onlyRead ? { readAt: { $ne: null } } : {}),
+      ...(options.onlyRead
+        ? { $or: [{ readAt: { $ne: null } }, { dismissedAt: { $ne: null } }] }
+        : {}),
     });
   }
 

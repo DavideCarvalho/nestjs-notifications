@@ -30,6 +30,8 @@ export interface UseNotificationsResult {
   markAsRead: (id: string) => Promise<void>;
   /** Optimistically mark all as read, then persist. */
   markAllAsRead: () => Promise<void>;
+  /** Optimistically hide one for good, then persist. */
+  dismiss: (id: string) => Promise<void>;
   /** Optimistically remove one, then persist. */
   remove: (id: string) => Promise<void>;
   /** Reload page 1 from scratch. */
@@ -145,12 +147,13 @@ export function useNotifications(options: UseNotificationsOptions = {}): UseNoti
     }
   }, [client, notifications]);
 
-  const remove = useCallback(
-    async (id: string) => {
+  /** Optimistically drop one from the list while `persist` runs, putting it back on error. */
+  const dropWhile = useCallback(
+    async (id: string, persist: () => Promise<void>) => {
       const snapshot = notifications;
       setNotifications((prev) => prev.filter((n) => n.id !== id));
       try {
-        await client.remove(id);
+        await persist();
         totalRef.current = Math.max(0, totalRef.current - 1);
       } catch (err) {
         if (mountedRef.current) {
@@ -160,7 +163,17 @@ export function useNotifications(options: UseNotificationsOptions = {}): UseNoti
         throw err;
       }
     },
-    [client, notifications],
+    [notifications],
+  );
+
+  const remove = useCallback(
+    (id: string) => dropWhile(id, () => client.remove(id)),
+    [client, dropWhile],
+  );
+
+  const dismiss = useCallback(
+    (id: string) => dropWhile(id, () => client.dismiss(id)),
+    [client, dropWhile],
   );
 
   const applyReadEvent = useCallback((event: ReadSyncEvent) => {
@@ -175,6 +188,7 @@ export function useNotifications(options: UseNotificationsOptions = {}): UseNoti
     loadMore,
     markAsRead,
     markAllAsRead,
+    dismiss,
     remove,
     refresh,
     applyReadEvent,

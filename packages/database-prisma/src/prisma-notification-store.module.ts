@@ -1,10 +1,15 @@
 import { NOTIFICATION_STORE } from '@dudousxd/nestjs-notifications-database';
 import { type DynamicModule, Module } from '@nestjs/common';
-import { PRISMA_CLIENT, type PrismaNotificationClientLike } from './prisma-client';
+import {
+  PRISMA_CLIENT,
+  PRISMA_NOTIFICATIONS_OPTIONS,
+  type PrismaNotificationClientLike,
+  type PrismaNotificationsOptions,
+} from './prisma-client';
 import { PrismaNotificationStore } from './prisma-notification.store';
 
 /** Options for {@link PrismaNotificationStoreModule.forRoot}. */
-export interface PrismaNotificationStoreOptions {
+export interface PrismaNotificationStoreOptions extends PrismaNotificationsOptions {
   /**
    * The Prisma client instance. A real `PrismaClient` structurally satisfies
    * {@link PrismaNotificationClientLike}, so pass it directly.
@@ -47,6 +52,10 @@ export class PrismaNotificationStoreModule {
       module: PrismaNotificationStoreModule,
       providers: [
         { provide: PRISMA_CLIENT, useValue: options.client },
+        {
+          provide: PRISMA_NOTIFICATIONS_OPTIONS,
+          useValue: { dismissals: options.dismissals },
+        },
         PrismaNotificationStore,
         { provide: NOTIFICATION_STORE, useExisting: PrismaNotificationStore },
       ],
@@ -59,8 +68,14 @@ export class PrismaNotificationStoreModule {
    * provided by an imported/global module. Optionally pass a `client` to bind the
    * token inline (equivalent to {@link PrismaNotificationStoreModule.forRoot}).
    */
-  static forFeature(client?: PrismaNotificationClientLike): DynamicModule {
-    const providers = client ? [{ provide: PRISMA_CLIENT, useValue: client }] : [];
+  static forFeature(
+    client?: PrismaNotificationClientLike,
+    options: PrismaNotificationsOptions = {},
+  ): DynamicModule {
+    const providers = [
+      { provide: PRISMA_NOTIFICATIONS_OPTIONS, useValue: options },
+      ...(client ? [{ provide: PRISMA_CLIENT, useValue: client }] : []),
+    ];
     return {
       module: PrismaNotificationStoreModule,
       providers: [

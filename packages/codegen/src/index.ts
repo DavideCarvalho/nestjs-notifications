@@ -16,7 +16,7 @@ export interface NotificationsCodegenOptions {
   path?: string;
   /** Route-name namespace for the generated client (`api.<name>.list`, …). Default `'notifications'`. */
   name?: string;
-  /** Emit the in-app inbox routes (list/unread/count/read/read-all/delete). Default `true`. */
+  /** Emit the in-app inbox routes (list/unread/count/read/read-all/dismiss/delete). Default `true`. */
   inbox?: boolean;
   /** Emit the preference-center routes (categories/get/update). Default `false`. */
   preferences?: boolean;
@@ -77,6 +77,13 @@ function inboxRoutes(base: string, path: string, ns: string): RouteDescriptor[] 
       body: null,
       response: 'void',
     }),
+    route(
+      'POST',
+      `${root}/:id/dismiss`,
+      `${ns}.dismiss`,
+      { query: null, body: null, response: 'void' },
+      [{ name: 'id', source: 'path' }],
+    ),
     route('DELETE', `${root}/:id`, `${ns}.remove`, { query: null, body: null, response: 'void' }, [
       { name: 'id', source: 'path' },
     ]),

@@ -44,6 +44,7 @@ The host app mounts the read API via `createNotificationsController` from `@dudo
 | `unreadCount()`                       | `GET {baseUrl}notifications/unread/count` |
 | `markAsRead(id)`                      | `POST {baseUrl}notifications/:id/read`  |
 | `markAllAsRead()`                     | `POST {baseUrl}notifications/read-all`  |
+| `dismiss(id)`                         | `POST {baseUrl}notifications/:id/dismiss` |
 | `remove(id)`                          | `DELETE {baseUrl}notifications/:id`     |
 
 Live updates come from the `@dudousxd/nestjs-notifications-sse` channel — point `sseUrl` at the `@Sse()` endpoint your host exposes.

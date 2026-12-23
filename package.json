@@ -39,6 +39,7 @@
     "@testcontainers/postgresql": "12.2.3",
     "@types/node": "26.6.12",
     "@typescript/typescript6": "6.0.2",
+    "jsdom": "31.3.0",
     "publint": "0.3.25",
     "reflect-metadata": "0.2.2",
     "tsup": "9.0.0",

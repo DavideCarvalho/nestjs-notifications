@@ -13,6 +13,7 @@ function mountController(options?: { path?: string }) {
     markAsRead: vi.fn(async () => undefined),
     markAllAsRead: vi.fn(async () => undefined),
     delete: vi.fn(async () => undefined),
+    dismiss: vi.fn(async () => undefined),
   };
   const resolveRef = vi.fn((req: any) => ({ type: 'User', id: String(req.user.id) }));
   const ControllerClass = createNotificationsController({ resolveRef, ...options }) as new (
@@ -65,6 +66,12 @@ describe('createNotificationsController', () => {
 
       expect(notifications.delete).toHaveBeenCalledWith('n1', { type: 'User', id: '7' });
     });
+  });
+
+  it('POST /:id/dismiss scopes the dismissal to the resolved caller', async () => {
+    const { controller, notifications } = mountController();
+    await controller.dismiss({ user: { id: 42 } }, 'n1');
+    expect(notifications.dismiss).toHaveBeenCalledWith('n1', { type: 'User', id: '42' });
   });
 
   describe('POST /:id/read', () => {

@@ -57,6 +57,14 @@ describe('NotificationsClient', () => {
     expect(fetchMock.mock.calls[2]?.[0]).toBe('https://api.test/notifications-inbox/read-all');
   });
 
+  it('dismisses one notification', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(null, 204));
+    const client = createNotificationsClient({ baseUrl: 'https://api.test', fetch: fetchMock });
+    await client.dismiss('export:1');
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('https://api.test/notifications/export%3A1/dismiss');
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ method: 'POST' });
+  });
+
   it('unwraps the `{ data }` of the unread list', async () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ data: [{ id: 'u1' }] }));
     const client = createNotificationsClient({ fetch: fetchMock });

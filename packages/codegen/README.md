@@ -28,7 +28,7 @@ export default defineConfig({
 ```
 
 Generates `api.notifications.list()`, `.unread()`, `.unreadCount()`, `.markAsRead({ params })`,
-`.markAllAsRead()`, `.remove({ params })` (and `api.notifications.preferences.*` when `preferences`
+`.markAllAsRead()`, `.dismiss({ params })`, `.remove({ params })` (and `api.notifications.preferences.*` when `preferences`
 is on).
 
 ## Options

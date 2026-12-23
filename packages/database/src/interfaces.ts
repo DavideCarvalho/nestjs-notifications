@@ -23,6 +23,11 @@ export interface StoredNotification {
   /** Arbitrary payload returned by `toDatabase()`. */
   data: Record<string, unknown>;
   readAt: Date | null;
+  /**
+   * When the user dismissed it, or null. A dismissed row is left out of every inbox read. Absent
+   * from stores that don't implement {@link NotificationStore.dismiss}.
+   */
+  dismissedAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -66,6 +71,8 @@ export interface NewStoredNotification {
 /** Data for an upsert — same as {@link NewStoredNotification} plus the caller-controlled id. */
 export interface UpsertStoredNotification extends NewStoredNotification {
   id: string;
+  /** `false` keeps the existing row's `readAt`; otherwise an update makes the row unread again. */
+  renotify?: boolean | undefined;
 }
 
 /**
@@ -156,6 +163,16 @@ export interface NotificationStore {
    */
   markAsReadOwned?(id: string, owner: NotificationOwnerRef): Promise<boolean>;
   /**
+   * Optionally hide a notification from the inbox for good, keeping the row: it sets `dismissedAt`,
+   * which {@link upsert} never clears. With `owner`, only a row that belongs to it. Resolves `true`
+   * when a row matched — including an already-dismissed one — and `false` otherwise.
+   *
+   * A store that implements it must leave dismissed rows out of {@link getForNotifiable},
+   * {@link getUnread}, {@link countUnread} and {@link paginateForNotifiable}. {@link findById} still
+   * returns them.
+   */
+  dismiss?: ((id: string, owner?: NotificationOwnerRef) => Promise<boolean>) | undefined;
+  /**
    * Optionally fetch one row by id, or `null` when it doesn't exist. Used as the ownership fallback
    * by {@link NotificationsQueryService} when {@link deleteOwned}/{@link markAsReadOwned} are not
    * implemented: it reads the row, compares the notifiable (and tenant, when scoped), then mutates.
@@ -196,16 +213,16 @@ export interface NotificationStore {
   /**
    * Optionally bulk-delete notifications older than a cutoff, for the scheduled
    * {@link import('./notification-pruner').NotificationPruner}. Removes rows created at or
-   * before `before`; `onlyRead` limits deletion to rows that have been read. Returns how many
-   * were deleted. Stores that don't implement it are skipped (the pruner logs a warning).
+   * before `before`; `onlyRead` limits deletion to rows that have been read or dismissed. Returns
+   * how many were deleted. Stores that don't implement it are skipped (the pruner logs a warning).
    */
   prune?(options: { before: Date; onlyRead?: boolean | undefined }): Promise<number>;
   /**
    * Optionally insert-or-update a notification by its caller-controlled `id`, for "live" /
    * progress notifications that evolve in place (e.g. an export going 0% → 100%). When the row
    * exists it updates `type`/`data`/`notifiable*`/`tenantId`/`updatedAt` and **resets `readAt` to
-   * null** (an update is treated as a fresh, unread event); `createdAt` is preserved. When it
-   * doesn't exist it inserts with the given id. Used by the database channel when a notification
+   * null** (an update is treated as a fresh, unread event) unless `renotify` is `false`; `createdAt`
+   * and `dismissedAt` are preserved. When it doesn't exist it inserts with the given id. Used by the database channel when a notification
    * exposes a {@link DatabaseNotification.databaseKey}. Stores that don't implement it fall back to
    * `save()` (the channel logs a warning).
    */
@@ -228,4 +245,10 @@ export interface DatabaseNotification extends Notification {
    * `undefined` (the default — omit the method) for normal insert-per-send behavior.
    */
   databaseKey?(notifiable: Notifiable): string | undefined;
+  /**
+   * Whether an update of an existing {@link databaseKey} row makes it unread again. Default `true`.
+   * Return `false` for updates the user doesn't need to hear about (e.g. an export going from 40% to
+   * 50%), so a notification they already read stays read. Read only together with `databaseKey`.
+   */
+  renotify?(notifiable: Notifiable): boolean;
 }

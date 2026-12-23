@@ -1,7 +1,9 @@
 export {
   PRISMA_CLIENT,
+  PRISMA_NOTIFICATIONS_OPTIONS,
   type PrismaNotificationClientLike,
   type PrismaNotificationDelegate,
+  type PrismaNotificationsOptions,
 } from './prisma-client';
 export { PrismaNotificationStore } from './prisma-notification.store';
 export {

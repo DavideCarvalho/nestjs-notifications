@@ -349,6 +349,101 @@ export function runNotificationStoreContract(
       });
     });
 
+    describe('upsert() with renotify', () => {
+      const progress = (pct: number, renotify?: boolean) =>
+        store().upsert?.({
+          id: 'live:r',
+          type: 'Progress',
+          notifiableType: 'User',
+          notifiableId: 'r',
+          data: { pct },
+          ...(renotify !== undefined ? { renotify } : {}),
+        });
+
+      it('false keeps a read row read, and an unread row unread', async () => {
+        await progress(0, false);
+        expect((await progress(10, false))?.readAt).toBeNull();
+        await store().markAsRead('live:r');
+        const readAt = (await store().findById?.('live:r'))?.readAt;
+
+        const updated = await progress(50, false);
+
+        expect(updated?.data).toEqual({ pct: 50 });
+        expect(updated?.readAt).toEqual(readAt);
+        const row = await store().findById?.('live:r');
+        expect(row?.readAt).toEqual(readAt);
+        expect(row?.data).toEqual({ pct: 50 });
+        expect(await store().getUnread('User', 'r')).toHaveLength(0);
+      });
+
+      it('true makes a read row unread again, like the default', async () => {
+        await progress(0);
+        await store().markAsRead('live:r');
+        expect((await progress(100, true))?.readAt).toBeNull();
+        expect(await store().getUnread('User', 'r')).toHaveLength(1);
+      });
+    });
+
+    describe('dismiss()', () => {
+      const owner = { notifiableType: 'User', notifiableId: 'd' };
+
+      it('hides the row from every inbox read, and keeps it', async () => {
+        const a = await store().save(make('A', 'User', 'd'));
+        const b = await store().save(make('B', 'User', 'd'));
+        expect(a.dismissedAt).toBeNull();
+
+        expect(await store().dismiss?.(a.id)).toBe(true);
+
+        const ids = (rows: { id: string }[] | undefined) => rows?.map((r) => r.id);
+        expect(ids(await store().getForNotifiable('User', 'd'))).toEqual([b.id]);
+        expect(ids(await store().getUnread('User', 'd'))).toEqual([b.id]);
+        expect(await store().countUnread?.('User', 'd')).toBe(1);
+        const page = await store().paginateForNotifiable?.('User', 'd', { limit: 10, offset: 0 });
+        expect(page?.total).toBe(1);
+        expect(ids(page?.items)).toEqual([b.id]);
+        const kept = await store().findById?.(a.id);
+        expect(kept?.dismissedAt).toBeInstanceOf(Date);
+        expect(kept?.readAt).toBeNull();
+      });
+
+      it('survives later updates of the same row, whatever renotify says', async () => {
+        const update = (pct: number, renotify?: boolean) =>
+          store().upsert?.({
+            id: 'live:d',
+            ...make('Progress', 'User', 'd'),
+            data: { pct },
+            ...(renotify !== undefined ? { renotify } : {}),
+          });
+        await update(0);
+        await store().dismiss?.('live:d');
+
+        for (const renotify of [undefined, false, true]) {
+          expect((await update(50, renotify))?.dismissedAt).toBeInstanceOf(Date);
+          expect(await store().getForNotifiable('User', 'd')).toHaveLength(0);
+          expect(await store().countUnread?.('User', 'd')).toBe(0);
+        }
+        expect((await store().findById?.('live:d'))?.data).toEqual({ pct: 50 });
+      });
+
+      it('with an owner, refuses a row of another notifiable or tenant', async () => {
+        const row = await store().save({ ...make('A', 'User', 'd'), tenantId: 'tenant-a' });
+
+        expect(await store().dismiss?.(row.id, { ...owner, notifiableId: 'attacker' })).toBe(false);
+        expect(await store().dismiss?.(row.id, { ...owner, tenantId: 'tenant-b' })).toBe(false);
+        expect(await store().getForNotifiable('User', 'd')).toHaveLength(1);
+
+        expect(await store().dismiss?.(row.id, { ...owner, tenantId: 'tenant-a' })).toBe(true);
+        expect(await store().getForNotifiable('User', 'd')).toHaveLength(0);
+      });
+
+      it('is idempotent, and false for an id that does not exist', async () => {
+        const row = await store().save(make('A', 'User', 'd'));
+        expect(await store().dismiss?.(row.id, owner)).toBe(true);
+        expect(await store().dismiss?.(row.id, owner)).toBe(true);
+        expect(await store().dismiss?.('missing-id', owner)).toBe(false);
+      });
+    });
+
     /**
      * Ownership-scoped mutations. These are what stop the inbox controller's `DELETE /:id` and
      * `POST /:id/read` from acting on any id handed to them — every adapter must refuse a row that
@@ -473,6 +568,20 @@ export function runNotificationStoreContract(
         const rows = await store().getForNotifiable('User', 'p');
         expect(rows.map((r) => r.id)).toEqual([b.id]);
       });
+    });
+
+    it('prune() with onlyRead also deletes dismissed rows, counting each row once', async () => {
+      const dismissed = await store().save(make('A', 'User', 'p'));
+      const both = await store().save(make('B', 'User', 'p'));
+      const kept = await store().save(make('C', 'User', 'p'));
+      await store().dismiss?.(dismissed.id);
+      await store().dismiss?.(both.id);
+      await store().markAsRead(both.id);
+
+      const before = new Date(kept.createdAt.getTime() + 1000);
+      expect(await store().prune?.({ before, onlyRead: true })).toBe(2);
+      expect(await store().findById?.(dismissed.id)).toBeNull();
+      expect(await store().findById?.(kept.id)).not.toBeNull();
     });
 
     describe('insertMany (optional capability)', () => {

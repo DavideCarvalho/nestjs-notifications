@@ -1,7 +1,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import { getTableConfig } from 'drizzle-orm/pg-core';
 import { drizzle } from 'drizzle-orm/pglite';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DrizzleNotificationStore } from './drizzle-notification.store';
 import { DrizzlePendingDigestStore } from './drizzle-pending-digest.store';
 import {
@@ -73,10 +73,41 @@ describe('createNotificationTables / schema DDL', () => {
     await client.close();
   });
 
-  it('the DDL never drops or alters', () => {
+  it('ensureSchema adds dismissed_at to a table created without it, and only then', async () => {
+    const client = new PGlite();
+    const db = drizzle(client) as unknown as DrizzlePgDatabase;
+    const tables = createNotificationTables({ schema: 'upgrade_check' });
+    const store = new DrizzleNotificationStore(db, tables);
+    await store.ensureSchema();
+    const saved = await store.save({
+      type: 'Welcome',
+      notifiableType: 'User',
+      notifiableId: '1',
+      data: {},
+    });
+    await client.query('ALTER TABLE upgrade_check.notifications DROP COLUMN dismissed_at');
+
+    const execute = vi.spyOn(db, 'execute');
+    const ran = () => execute.mock.calls.length;
+    await store.ensureSchema();
+    const withUpgrade = ran();
+    execute.mockClear();
+    await store.ensureSchema();
+
+    expect(ran()).toBe(withUpgrade - 1);
+    expect(await store.dismiss(saved.id)).toBe(true);
+    await client.close();
+  });
+
+  it('the DDL never drops, and alters only to add a missing column', () => {
     const ddl = [...notificationsSchemaDdl(), ...pendingDigestSchemaDdl(notificationTables)].join(
       '\n',
     );
-    expect(ddl).not.toMatch(/\b(DROP|ALTER)\b/);
+    expect(ddl).not.toMatch(/\bDROP\b/);
+    expect(ddl.match(/\bALTER\b.*/g)).toEqual([
+      expect.stringMatching(
+        /^ALTER TABLE "notifications" ADD COLUMN IF NOT EXISTS "dismissed_at" /,
+      ),
+    ]);
   });
 });

@@ -59,6 +59,9 @@ export class NotificationEntity {
   @Column({ type: Date, nullable: true, precision: 3 })
   readAt!: Date | null;
 
+  @Column({ type: Date, nullable: true, precision: 3 })
+  dismissedAt!: Date | null;
+
   @Column({ type: Date, precision: 3 })
   createdAt!: Date;
 

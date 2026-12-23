@@ -81,7 +81,12 @@ export class DatabaseChannel implements ChannelDriver {
     const key = this.upsertKeyFor(notifiable, notification);
     if (key != null) {
       if (typeof this.store.upsert === 'function') {
-        return this.store.upsert({ id: key, ...input });
+        const renotify = this.renotifyFor(notifiable, notification);
+        return this.store.upsert({
+          id: key,
+          ...input,
+          ...(renotify !== undefined ? { renotify } : {}),
+        });
       }
       this.logger.warn(
         `Notification "${type}" returned a databaseKey but the store does not implement upsert(); inserting a new row instead. Implement NotificationStore.upsert to update in place.`,
@@ -114,6 +119,15 @@ export class DatabaseChannel implements ChannelDriver {
   ): string | undefined {
     return typeof notification.databaseKey === 'function'
       ? notification.databaseKey(notifiable)
+      : undefined;
+  }
+
+  private renotifyFor(
+    notifiable: Notifiable,
+    notification: DatabaseNotification,
+  ): boolean | undefined {
+    return typeof notification.renotify === 'function'
+      ? notification.renotify(notifiable)
       : undefined;
   }
 
