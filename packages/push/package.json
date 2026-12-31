@@ -53,13 +53,13 @@
   },
   "devDependencies": {
     "@dudousxd/nestjs-notifications-core": "workspace:^",
-    "@nestjs/common": "^12.7.0",
+    "@nestjs/common": "^12.8.0",
     "@parse/node-apn": "^8.2.0",
     "@types/web-push": "3.6.4",
-    "expo-server-sdk": "^8.0.0",
-    "firebase-admin": "^14.6.0",
+    "expo-server-sdk": "^8.1.0",
+    "firebase-admin": "^14.7.0",
     "reflect-metadata": "0.2.2",
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "web-push": "^4.0.0"
   },
   "module": "./dist/index.js",

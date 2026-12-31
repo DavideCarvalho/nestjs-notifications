@@ -64,9 +64,9 @@ overrides:
   # Node 26 prebuild and fail to compile against its V8; 12.11.1 has prebuilds for Node 24 and 26.
   better-sqlite3: 13.2.0
   # One NestJS runtime copy per package: mismatched 12.7.0/12.7.1 peer snapshots split DI tokens.
-  '@nestjs/common': 12.7.1
-  '@nestjs/core': 12.7.1
-  '@nestjs/platform-express': 12.7.1
-  '@nestjs/testing': 12.7.1
+  '@nestjs/common': 12.8.0
+  '@nestjs/core': 12.8.0
+  '@nestjs/platform-express': 12.8.0
+  '@nestjs/testing': 12.8.0
 patchedDependencies:
   tsup@9.0.0: patches/tsup@9.0.0.patch
