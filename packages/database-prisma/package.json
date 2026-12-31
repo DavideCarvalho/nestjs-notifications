@@ -45,11 +45,11 @@
     "@dudousxd/nestjs-notifications-core": "workspace:^",
     "@dudousxd/nestjs-notifications-database": "workspace:^",
     "@dudousxd/nestjs-notifications-preferences": "workspace:^",
-    "@nestjs/common": "^12.7.0",
+    "@nestjs/common": "^12.8.0",
     "@prisma/client": "^7.10.1",
     "prisma": "7.10.1",
     "reflect-metadata": "0.2.2",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   },
   "module": "./dist/index.js",
   "exports": {

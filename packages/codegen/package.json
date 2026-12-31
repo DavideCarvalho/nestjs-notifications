@@ -36,8 +36,8 @@
     "@dudousxd/nestjs-codegen": ">=0.2.0"
   },
   "devDependencies": {
-    "@dudousxd/nestjs-codegen": "^0.32.0",
-    "typescript": "7.0.2"
+    "@dudousxd/nestjs-codegen": "^1.0.1",
+    "typescript": "7.1.2"
   },
   "module": "./dist/index.js",
   "exports": {
